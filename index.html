@@ -9323,7 +9323,8 @@
         if (remarkPriceEl) remarkPriceEl.value = remarkProfit;
 
         // 砍一刀优惠：基于不含开票加价的主机总价区间计算优惠金额
-        // 5000以内39，5000-7500砍59，7500-10000砍79，10000-15000砍99，15000-20000砍199，20000-25000砍299，25000以上砍399
+        // 5000以内39，5000-7500砍59，7500-10000砍79，10000-15000砍99，15000-20000砍199，20000-25000砍299，
+        // 25000-35000砍399，35000-45000砍599，45000-60000砍799，60000以上砍999
         let kanDiscount = 0;
         if (basePrice < 5000) {
             kanDiscount = 39;
@@ -9337,8 +9338,14 @@
             kanDiscount = 199;
         } else if (basePrice < 25000) {
             kanDiscount = 299;
-        } else {
+        } else if (basePrice < 35000) {
             kanDiscount = 399;
+        } else if (basePrice < 45000) {
+            kanDiscount = 599;
+        } else if (basePrice < 60000) {
+            kanDiscount = 799;
+        } else {
+            kanDiscount = 999;
         }
         // 安全保护：砍一刀不得超过不含开票价的 50%，最低砍一刀金额不得低于 0（即价格太小时不砍）
         kanDiscount = Math.min(kanDiscount, Math.floor(basePrice / 2));
