@@ -1537,9 +1537,9 @@
         }
         .score-head{
             display:flex;
-            align-items:baseline;
-            justify-content:space-between;
-            gap:4px;
+            flex-direction:column;
+            align-items:flex-start;
+            gap:2px;
             margin-bottom:5px;
         }
         .score-title{
@@ -1550,11 +1550,11 @@
             white-space:nowrap;
         }
         .score-val{
-            font-size:13px;
+            font-size:18px;
             font-weight:800;
             color:#111827;
             white-space:nowrap;
-            flex-shrink:0;
+            line-height:1.15;
         }
         .score-track{
             height:8px;
@@ -2224,9 +2224,11 @@
         body.mobile-mode .power-consumption{
             font-size: 11px !important;
         }
-        body.mobile-mode .score-title,
-        body.mobile-mode .score-val{
+        body.mobile-mode .score-title{
             font-size: 14px !important;
+        }
+        body.mobile-mode .score-val{
+            font-size: 19px !important;
         }
         body.mobile-mode .score-track{
             height: 9px !important;
