@@ -856,7 +856,7 @@
             }
             .ludashi-score,
             .power-consumption {
-                font-size: 13px !important;
+                font-size: 11px !important;
             }
             .rebate-info {
                 font-size: 11px !important;
@@ -1503,6 +1503,13 @@
             line-height: 1.5;
             white-space: nowrap;
         }
+        /* 砍一刀 - 已优惠金额行（单独一行） */
+        .kan-row-saved{
+            display:flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-top: 2px;
+        }
         /* 砍一刀 - 已优惠金额 */
         .kan-saved{
             font-size: 13px;
@@ -1525,7 +1532,7 @@
 
         /* 鲁大师跑分样式 */
         .ludashi-score{
-            font-size: 15px;
+            font-size: 12px;
             font-weight:bold;
             color: #2563EB;
             margin: 5px 0 0 0;
@@ -1535,7 +1542,7 @@
         }
         /* 功耗显示样式 */
         .power-consumption{
-            font-size: 15px;
+            font-size: 12px;
             font-weight:bold;
             color: #2563EB;
             margin: 5px 0 0 0;
@@ -2187,7 +2194,7 @@
         }
         body.mobile-mode .ludashi-score,
         body.mobile-mode .power-consumption{
-            font-size: 13px !important;
+            font-size: 11px !important;
         }
         body.mobile-mode .rebate-info{
             font-size: 11px !important;
@@ -2678,8 +2685,10 @@
             <div class="kan-row-discount">
                 <span class="kan-invoice-tag" id="kanInvoiceTag" style="display:none;"></span>
                 <span class="kan-badge">砍一刀</span>
-                <span class="kan-saved" id="finalSaved">已优惠0元</span>
                 <span class="kan-discount" id="finalDiscount">0 元</span>
+            </div>
+            <div class="kan-row-saved">
+                <span class="kan-saved" id="finalSaved">已优惠0元</span>
             </div>
         </div>
         <div class="total-line ludashi-score"><span>鲁大师跑分：</span><span id="ludashiScore">0 分</span></div>
