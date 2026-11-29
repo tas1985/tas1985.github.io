@@ -10044,8 +10044,7 @@
         { n: "科研", tip: "固态≥1T=4星（AMD低端U=3星），内存≥64G=5星" },
         { n: "建模", tip: "同剪辑" },
         { n: "渲染", tip: "同 3A" },
-        { n: "AI部署", tip: "同 3A，16G 显存以上加两星" },
-        { n: "颜值", tip: "散热+机箱+风扇>2000=5星；否则有风扇=2星，散热>200、机箱>300 各加一星" }
+        { n: "AI部署", tip: "同 3A，16G 显存以上加两星" }
     ];
 
     // 是否 Intel 平台（Intel 在直播、剪辑、科研、建模上同档高一星）
@@ -10136,16 +10135,6 @@
         return Math.min(5, base + (isN ? 1 : 0));
     }
 
-    // 颜值：散热+机箱+风扇总价 > 2000 直接 5 星；否则 有风扇=2星，散热器>200 加 1 星，机箱>300 加 1 星
-    function recoLookStars(coolerP, caseP, fanQty) {
-        const fanTotalP = fanQty * fanUnitPrice;
-        if (coolerP + caseP + fanTotalP > 2000) return 5;
-        let s = fanQty > 0 ? 2 : 1;
-        if (coolerP > 200) s += 1;
-        if (caseP > 300) s += 1;
-        return Math.min(5, s);
-    }
-
     function updateRecoPanel() {
         const grid = document.getElementById("recoGrid");
         if (!grid) return;
@@ -10153,10 +10142,6 @@
         let vgaValue = (document.getElementById("vga") || {}).value || "";
         const ssdValue = (document.getElementById("ssd") || {}).value || "";
         const ramValue = (document.getElementById("ram") || {}).value || "";
-        const coolerP = Number((document.getElementById("cooler-p") || {}).value) || 0;
-        const caseP = Number((document.getElementById("case-p") || {}).value) || 0;
-        const fanQtyEl = document.getElementById("fan-qty-num");
-        const fanQty = fanQtyEl ? parseInt(fanQtyEl.textContent, 10) || 0 : 0;
 
         const cpuFactor = cpuValue.trim() ? getCpuFpsFactor(cpuValue) : null;
         // 未选独显时按 CPU 自带核显评估（集显配置）
@@ -10215,9 +10200,7 @@
             // 渲染：同 3A
             gpuStars,
             // AI 本地部署：同 3A + 大显存加成
-            aiStars,
-            // 颜值：风扇数量 + 散热器价格 + 机箱价格
-            recoLookStars(coolerP, caseP, fanQty)
+            aiStars
         ];
 
         grid.innerHTML = RECO_ITEMS.map(function (it, i) {
