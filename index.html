@@ -854,7 +854,6 @@
                 font-size: 11px !important;
                 padding: 1px 6px !important;
             }
-            .ludashi-score,
             .power-consumption {
                 font-size: 11px !important;
             }
@@ -1530,15 +1529,45 @@
             text-shadow: 0 2px 6px rgba(255,45,85,0.22);
         }
 
-        /* 鲁大师跑分样式 */
-        .ludashi-score{
-            font-size: 12px;
-            font-weight:bold;
-            color: #2563EB;
-            margin: 5px 0 0 0;
-            padding:0;
-            border:none;
-            display:block !important;
+        /* ========== 鲁大师跑分（数字 + 进度条，位于推荐度下方） ========== */
+        .score-sec{
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px dashed #ececf2;
+        }
+        .score-head{
+            display:flex;
+            align-items:baseline;
+            justify-content:space-between;
+            gap:4px;
+            margin-bottom:5px;
+        }
+        .score-title{
+            font-size:13px;
+            font-weight:800;
+            color:#2563EB;
+            letter-spacing:0.3px;
+            white-space:nowrap;
+        }
+        .score-val{
+            font-size:13px;
+            font-weight:800;
+            color:#111827;
+            white-space:nowrap;
+            flex-shrink:0;
+        }
+        .score-track{
+            height:8px;
+            background:#ececf3;
+            border-radius:999px;
+            overflow:hidden;
+        }
+        .score-fill{
+            height:100%;
+            width:0;
+            border-radius:999px;
+            background:linear-gradient(90deg,#7dd3fc,#2563EB);
+            transition:width 0.45s cubic-bezier(.22,.61,.36,1);
         }
         /* 功耗显示样式 */
         .power-consumption{
@@ -2192,9 +2221,15 @@
             font-size: 12px !important;
             padding: 1px 7px !important;
         }
-        body.mobile-mode .ludashi-score,
         body.mobile-mode .power-consumption{
             font-size: 11px !important;
+        }
+        body.mobile-mode .score-title,
+        body.mobile-mode .score-val{
+            font-size: 14px !important;
+        }
+        body.mobile-mode .score-track{
+            height: 9px !important;
         }
         body.mobile-mode .rebate-info{
             font-size: 11px !important;
@@ -2691,7 +2726,6 @@
                 <span class="kan-saved" id="finalSaved">已优惠0元</span>
             </div>
         </div>
-        <div class="total-line ludashi-score"><span>鲁大师跑分：</span><span id="ludashiScore">0 分</span></div>
         <div class="total-line power-consumption"><span>主机默认功耗：</span><span id="totalPower">0 W</span></div>
     </div>
 
@@ -2725,6 +2759,13 @@
             <div class="reco-sub">按当前配置评估</div>
         </div>
         <div class="reco-grid" id="recoGrid"></div>
+    </div>
+    <div class="score-sec">
+        <div class="score-head">
+            <div class="score-title">鲁大师跑分</div>
+            <div class="score-val" id="ludashiScore">0 分</div>
+        </div>
+        <div class="score-track"><div class="score-fill" id="ludashiFill"></div></div>
     </div>
 </div>
 </div>
@@ -9455,8 +9496,14 @@
             totalScore += 30000; // 机械硬盘固定30000分
         }
         
-        // 显示鲁大师跑分
-        document.getElementById("ludashiScore").innerText = `${totalScore.toLocaleString()} 分`;
+        // 显示鲁大师跑分（数字 + 进度条，满格按 200 万分计算）
+        const ludashiScoreEl = document.getElementById("ludashiScore");
+        if (ludashiScoreEl) ludashiScoreEl.innerText = `${totalScore.toLocaleString()} 分`;
+        const ludashiFillEl = document.getElementById("ludashiFill");
+        if (ludashiFillEl) {
+            const pct = Math.max(0, Math.min(100, totalScore / 2000000 * 100));
+            ludashiFillEl.style.width = `${Math.round(pct * 10) / 10}%`;
+        }
     }
 
     // 计算配件总功耗
