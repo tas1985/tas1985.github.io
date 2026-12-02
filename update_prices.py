@@ -91,6 +91,7 @@ RAM_EXIST_END = '{n:"宏碁掠夺者 96G(48G×2)套 DDR5 6000凌霜",'
 RAM_INSERT_TARGET = '{n:"三星 DDR3 16G（拆机内存到手30天质保）",p:249},'
 RAM_EXCLUDE_LIST = ["科摩思", "现代", "梵想"]
 RAM_ASC_TECH_ADD = 0
+RAM_ASC_TUF_DISCOUNT_ENABLED = False  # 阿斯加特 TUF联名降价规则开关（已暂停：按源站原价更新，不减价；恢复时改为 True）
 RAM_ASC_TUF_DELTA = -50  # 阿斯加特 TUF 联名款默认减 50 元
 RAM_ASC_TUF_16G_DELTA = -50   # TUF 16G 8*2 -50
 RAM_ASC_TUF_16G_3200_DELTA = -100  # TUF 16G 8*2 3200 黑橙甲：源站价 -100（在 -50 基础上再减 50）
@@ -108,7 +109,8 @@ def ram_ref_sync_extra(target_keyword):
 
 def ram_price_adjust(name, price):
     """阿斯加特内存价格调整：
-    - TUF 16G 8*2 3200 -100；TUF 16G 8*2 -50；TUF 32G 16*2 -100；其他 TUF 默认 -50
+    - TUF联名降价规则受 RAM_ASC_TUF_DISCOUNT_ENABLED 控制（当前 False：按源站原价）
+    - 规则启用时：TUF 16G 8*2 3200 -100；TUF 16G 8*2 -50；TUF 32G 16*2 -100；其他 TUF 默认 -50
     - 女武神 I代 +100；女武神 II代 +200
     - 普通阿斯加特 +RAM_ASC_TECH_ADD
     - 光威内存 +RAM_GLOWAY_ADD
@@ -122,6 +124,8 @@ def ram_price_adjust(name, price):
             return price + 200
         return price + 100
     if "阿斯加特" in name and "TUF" in name.upper():
+        if not RAM_ASC_TUF_DISCOUNT_ENABLED:
+            return price  # 降价规则已暂停：TUF联名按源站原价
         n = name.upper()
         if "32G" in n and ("16*2" in n or "16G*2" in n):
             return price + RAM_ASC_TUF_32G_DELTA
