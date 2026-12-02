@@ -91,26 +91,18 @@ RAM_EXIST_END = '{n:"宏碁掠夺者 96G(48G×2)套 DDR5 6000凌霜",'
 RAM_INSERT_TARGET = '{n:"三星 DDR3 16G（拆机内存到手30天质保）",p:249},'
 RAM_EXCLUDE_LIST = ["科摩思", "现代", "梵想"]
 RAM_ASC_TECH_ADD = 0
-RAM_ASC_TUF_DISCOUNT_ENABLED = False  # 阿斯加特 TUF联名降价规则开关（已暂停：按源站原价更新，不减价；恢复时改为 True）
-RAM_ASC_TUF_DELTA = -50  # 阿斯加特 TUF 联名款默认减 50 元
-RAM_ASC_TUF_16G_DELTA = -50   # TUF 16G 8*2 -50
-RAM_ASC_TUF_16G_3200_DELTA = -100  # TUF 16G 8*2 3200 黑橙甲：源站价 -100（在 -50 基础上再减 50）
-RAM_ASC_TUF_32G_DELTA = -100  # TUF 32G 16*2 -100
+RAM_ASC_TUF_ADD = 50  # 阿斯加特 TUF联名：源网站价 +50（2026-12-02 起，原 -50/-100 降价规则取消）
 RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
-RAM_TUF_32G_3200_ADD = 99  # 阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲：金百达银爵 32G 16x2 3200 C16 价 +99
 
 def ram_ref_sync_extra(target_keyword):
-    """参考价同步时的额外加价：光威 +99；TUF联名 32G 3200 黑甲 +99；其他 0"""
+    """参考价同步时的额外加价：光威 +99；其他 0"""
     if "光威" in target_keyword:
         return RAM_GLOWAY_ADD
-    if "阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲" in target_keyword:
-        return RAM_TUF_32G_3200_ADD
     return 0
 
 def ram_price_adjust(name, price):
     """阿斯加特内存价格调整：
-    - TUF联名降价规则受 RAM_ASC_TUF_DISCOUNT_ENABLED 控制（当前 False：按源站原价）
-    - 规则启用时：TUF 16G 8*2 3200 -100；TUF 16G 8*2 -50；TUF 32G 16*2 -100；其他 TUF 默认 -50
+    - TUF联名：源网站价 +RAM_ASC_TUF_ADD（+50）
     - 女武神 I代 +100；女武神 II代 +200
     - 普通阿斯加特 +RAM_ASC_TECH_ADD
     - 光威内存 +RAM_GLOWAY_ADD
@@ -124,16 +116,7 @@ def ram_price_adjust(name, price):
             return price + 200
         return price + 100
     if "阿斯加特" in name and "TUF" in name.upper():
-        if not RAM_ASC_TUF_DISCOUNT_ENABLED:
-            return price  # 降价规则已暂停：TUF联名按源站原价
-        n = name.upper()
-        if "32G" in n and ("16*2" in n or "16G*2" in n):
-            return price + RAM_ASC_TUF_32G_DELTA
-        if "16G" in n and "3200" in n and ("8*2" in n or "8G*2" in n):
-            return price + RAM_ASC_TUF_16G_3200_DELTA
-        if "16G" in n and ("8*2" in n or "8G*2" in n):
-            return price + RAM_ASC_TUF_16G_DELTA
-        return price + RAM_ASC_TUF_DELTA
+        return price + RAM_ASC_TUF_ADD
     if "阿斯加特" in name:
         return price + RAM_ASC_TECH_ADD
     return price
@@ -2622,11 +2605,9 @@ def update_ram_prices_new():
         # 因此必须等主循环全部结束、金百达价格已更新后再同步，确保两边价格一致
         special_ram_ref_pairs = [
             ("光威 天策 16G（8*2）3200 白色", "金百达 银爵 16G 8x2 3200 D4 C16"),
-            ("阿斯加特 TUF联名 金伦加 8*2 3200 C18 白色", "金百达 银爵 16G 8x2 3200 D4 C16"),
             ("光威 天策 32G（16*2）3200 白色", "金百达 银爵 32G 16x2 3200 D4 C16"),
             ("阿斯加特 弗雷 16G 8*2 3200 黑甲", "金百达 银爵 16G 8x2 3200 D4 C16"),
             ("阿斯加特 弗雷 32G 16*2 3200 黑甲", "金百达 银爵 32G 16x2 3200 D4 C16"),
-            ("阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲", "金百达 银爵 32G 16x2 3200 D4 C16"),
         ]
         for target_keyword, ref_keyword in special_ram_ref_pairs:
             ref_price = None
@@ -3110,11 +3091,9 @@ def update_exist_ram_prices():
         # 而金百达参考行在本函数中会被重新定价，故写盘前全局再同步一次，确保最终价格完全一致
         special_ram_ref_pairs_exist = [
             ("光威 天策 16G（8*2）3200 白色", "金百达 银爵 16G 8x2 3200 D4 C16"),
-            ("阿斯加特 TUF联名 金伦加 8*2 3200 C18 白色", "金百达 银爵 16G 8x2 3200 D4 C16"),
             ("光威 天策 32G（16*2）3200 白色", "金百达 银爵 32G 16x2 3200 D4 C16"),
             ("阿斯加特 弗雷 16G 8*2 3200 黑甲", "金百达 银爵 16G 8x2 3200 D4 C16"),
             ("阿斯加特 弗雷 32G 16*2 3200 黑甲", "金百达 银爵 32G 16x2 3200 D4 C16"),
-            ("阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲", "金百达 银爵 32G 16x2 3200 D4 C16"),
         ]
         for gw_keyword, ref_keyword in special_ram_ref_pairs_exist:
             ref_price = None
