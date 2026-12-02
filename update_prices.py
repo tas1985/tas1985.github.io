@@ -311,6 +311,10 @@ def extract_ram_capacity(name):
     cap_match = re.search(r"(\d+)G", name_clean)
     if cap_match:
         return f"{cap_match.group(1)}G"
+    # 无"NN G"总容量时，按套装写法推算（如 8*2=16G、16*2=32G），避免跨容量误匹配
+    kit_match = re.search(r"(\d+)[*X×]2(?![0-9])", name_clean)
+    if kit_match:
+        return f"{int(kit_match.group(1)) * 2}G"
     return ""
 
 def extract_ram_cas(name):
