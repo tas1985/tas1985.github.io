@@ -92,6 +92,7 @@ RAM_INSERT_TARGET = '{n:"三星 DDR3 16G（拆机内存到手30天质保）",p:2
 RAM_EXCLUDE_LIST = ["科摩思", "现代", "梵想"]
 RAM_ASC_TECH_ADD = 0
 RAM_ASC_TUF_ADD = 50  # 阿斯加特 TUF联名：源网站价 +50（2026-12-02 起，原 -50/-100 降价规则取消）
+RAM_ASC_TUF_32G_3200_ADD = 90  # 阿斯加特 TUF联名 32G 3200：源网站价 +90
 RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
 
 def ram_ref_sync_extra(target_keyword):
@@ -102,7 +103,7 @@ def ram_ref_sync_extra(target_keyword):
 
 def ram_price_adjust(name, price):
     """阿斯加特内存价格调整：
-    - TUF联名：源网站价 +RAM_ASC_TUF_ADD（+50）
+    - TUF联名：源网站价 +RAM_ASC_TUF_ADD（+50）；TUF联名 32G 3200：+RAM_ASC_TUF_32G_3200_ADD（+90）
     - 女武神 I代 +100；女武神 II代 +200
     - 普通阿斯加特 +RAM_ASC_TECH_ADD
     - 光威内存 +RAM_GLOWAY_ADD
@@ -116,6 +117,9 @@ def ram_price_adjust(name, price):
             return price + 200
         return price + 100
     if "阿斯加特" in name and "TUF" in name.upper():
+        n = name.upper()
+        if "32G" in n and "3200" in n:
+            return price + RAM_ASC_TUF_32G_3200_ADD
         return price + RAM_ASC_TUF_ADD
     if "阿斯加特" in name:
         return price + RAM_ASC_TECH_ADD
