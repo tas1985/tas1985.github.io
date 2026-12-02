@@ -3254,7 +3254,7 @@
             {n:"中文原盒 锐龙 9 9900X",p:3200},
         ],
         ram: [
-            {n:"阿斯加特 TUF联名 16G 8*2 3200 C18 黑橙甲",p:560},
+            {n:"阿斯加特 TUF联名 16G 8*2 3200 C18 黑橙甲",p:460},
             {n:"海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ",p:1550},
             {n:"阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲",p:1259},
             {n:"阿斯加特 弗雷 16G 8*2 3200 黑甲",p:580},
@@ -3318,12 +3318,12 @@
             {n:"阿斯加特 女武神 32G 16*2 3200 C18 白色灯条",p:1420},
             {n:"阿斯加特 博拉琪 32G 16*2 6800 C32 黑色灯条",p:3800},
             {n:"阿斯加特 博拉琪 32G 16*2 6000 C30 镜面黑色灯条",p:3600},
-            {n:"阿斯加特 TUF联名RGB 32G 16*2 3200 C18 黑色灯条",p:1100},
+            {n:"阿斯加特 TUF联名RGB 32G 16*2 3200 C18 黑色灯条",p:1000},
             {n:"阿斯加特 TUF联名 32G 16*2 6000 海力士AIDE C28 黑橙甲",p:3400},
             {n:"阿斯加特 TUF联名 32G 16*2 6000 C28 黑橙甲",p:3400},
-            {n:"阿斯加特 TUF联名 32G 16*2 3600 海力士CJR C18 黑橙甲",p:1360},
-            {n:"阿斯加特 TUF联名 32G 16*2 3600 海力士CJR C16 黑橙甲",p:1400},
-            {n:"阿斯加特 TUF联名 16G 8*2 3600 C18 黑橙甲",p:860},
+            {n:"阿斯加特 TUF联名 32G 16*2 3600 海力士CJR C18 黑橙甲",p:1260},
+            {n:"阿斯加特 TUF联名 32G 16*2 3600 海力士CJR C16 黑橙甲",p:1300},
+            {n:"阿斯加特 TUF联名 16G 8*2 3600 C18 黑橙甲",p:810},
             {n:"金邦 巨蟹升级版 32G 16*2 6000 D5 C36 黑色马甲",p:3200},
             {n:"金邦 巨蟹RGB 32G 16*2 6400 D5 C32 海力士A 白色灯条",p:3400},
             {n:"芝奇 焰锋戟 32G 16x2 6000 D5 RGB 黑色 C28 (AMD优化条)",p:3800},
@@ -10758,22 +10758,12 @@
                         data[type][gwModelIndex].p = newPrice + 99;
                         updateCount++;
                     }
-                    const jljModelIndex = data[type].findIndex(item => item.n.trim() === "阿斯加特 TUF联名 金伦加 8*2 3200 C18 白色");
-                    if (jljModelIndex !== -1) {
-                        data[type][jljModelIndex].p = newPrice;
-                        updateCount++;
-                    }
                 }
                 
                 if (type === "ram" && name.trim() === "金百达 银爵 32G 16x2 3200 D4 C16") {
                     const gwModelIndex = data[type].findIndex(item => item.n.trim() === "光威 天策 32G（16*2）3200 白色 ");
                     if (gwModelIndex !== -1) {
                         data[type][gwModelIndex].p = newPrice + 99;
-                        updateCount++;
-                    }
-                    const tufModelIndex = data[type].findIndex(item => item.n.trim() === "阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲");
-                    if (tufModelIndex !== -1) {
-                        data[type][tufModelIndex].p = newPrice + 99;
                         updateCount++;
                     }
                 }
@@ -11010,12 +11000,10 @@
             if(eq(name,"金百达 银爵 16G 8x2 3200 D4 C16")){
                 push("ram","光威 天策 16G（8*2）3200 白色 ", price+99, "与银爵16G同价+99");
                 push("ram","阿斯加特 弗雷 16G 8*2 3200 黑甲", price, "与银爵16G同价");
-                push("ram","阿斯加特 TUF联名 金伦加 8*2 3200 C18 白色", price, "与银爵16G同价");
             }
             if(eq(name,"金百达 银爵 32G 16x2 3200 D4 C16")){
                 push("ram","光威 天策 32G（16*2）3200 白色 ", price+99, "与银爵32G同价+99");
                 push("ram","阿斯加特 弗雷 32G 16*2 3200 黑甲", price, "与银爵32G同价");
-                push("ram","阿斯加特 TUF联名 32G 16*2 3200 C18 黑甲", price+99, "与银爵32G同价+99");
             }
             if(eq(name,"金百达 银爵 32G 16x2 3600 D4 C18")){
                 push("ram","光威 天策 64G（32*2）3200 白色 ", price*2+99, "天策64G=银爵3600×2+99");
