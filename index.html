@@ -2651,7 +2651,7 @@
         <div class="remark-container">
             <div class="remark-row">
                 <input class="remark-input remark-text" id="remark1" oninput="saveNow()" value="6%润：调货装机走线系统调试打包、店铺运营、三年一对一售后成本">
-                <div class="item-price remark-price"><input class="price" id="remark1-p" readonly></div>
+                <div class="item-price remark-price"><input class="price" id="remark1-p" title="利润可手动修改，主机总价随之调整" oninput="onRemarkProfitInput()"></div>
             </div>
             <textarea class="remark-input" id="remark2" oninput="saveNow()" rows="1">盒装CPU、主板、内存、固态、显卡等包装盒一起发货，运费到付80左右含保价</textarea>
         </div>
@@ -2713,7 +2713,7 @@
             </div>
         </div>
         <div class="total-line"><span>配件总价：</span><span id="total">0.00</span></div>
-        <div class="total-line"><span>利润率：</span><span>+6%（×1.06）</span></div>
+        <div class="total-line"><span>利润率：</span><span id="profitRateText">+6%（×1.06）</span></div>
         <div class="total-line total-final">
             <div class="kan-row-original">
                 <span class="total-final-label">主机总价：</span>
@@ -9325,6 +9325,18 @@
         }
     }
 
+    // 备注栏利润是否被手动调整（null 表示按 6% 自动计算）
+    let remarkProfitManual = null;
+
+    // 手动修改备注栏利润：以输入值作为利润，主机总价随之重新计算
+    function onRemarkProfitInput(){
+        const el = document.getElementById("remark1-p");
+        if (!el) return;
+        const v = parseFloat(el.value);
+        remarkProfitManual = isNaN(v) ? 0 : v;
+        calc();
+    }
+
     function calc(){
         let sum=0;
         // 新增other字段到计算列表
@@ -9342,8 +9354,6 @@
         document.getElementById("costTotal").innerText=Math.round(costTotal);
         // 修改：最终报价四舍五入为整数，去掉小数点（不含开票加价）
         let basePrice = Math.round(sum * 1.06);
-        let finalPrice = basePrice;
-        
         // 根据发票类型应用税率
         let taxRate = 1;
         if (invoiceType === 'pu') {
@@ -9351,42 +9361,54 @@
         } else if (invoiceType === 'zhuan') {
             taxRate = 1.13;
         }
-        finalPrice = Math.round(finalPrice * taxRate);
+        // 备注栏利润被手动调整后，以手动利润为准：主机总价 =（配件成本 + 手动利润）× 发票税率
+        let finalPrice;
+        if (remarkProfitManual !== null) {
+            finalPrice = Math.round((sum + remarkProfitManual) * taxRate);
+        } else {
+            finalPrice = Math.round(basePrice * taxRate);
+        }
 
         document.getElementById("final").innerText=`${finalPrice} 元`;
 
-        // 计算备注栏利润：主机总价 - 所有配件价格成本
-        let remarkProfit = finalPrice - sum;
+        // 利润率文案：手动调整时不再显示固定的 6%
+        const profitRateEl = document.getElementById("profitRateText");
+        if (profitRateEl) profitRateEl.innerText = remarkProfitManual !== null ? '手动调整' : '+6%（×1.06）';
+
+        // 计算备注栏利润：主机总价 - 所有配件价格成本（手动调整后保持设定值）
+        let remarkProfit = remarkProfitManual !== null ? remarkProfitManual : finalPrice - sum;
         const remarkPriceEl = document.getElementById("remark1-p");
-        if (remarkPriceEl) remarkPriceEl.value = remarkProfit;
+        if (remarkPriceEl && document.activeElement !== remarkPriceEl) remarkPriceEl.value = remarkProfit;
 
         // 砍一刀优惠：基于不含开票加价的主机总价区间计算优惠金额
         // 5000以内39，5000-7500砍59，7500-10000砍79，10000-15000砍99，15000-20000砍199，20000-25000砍299，
         // 25000-35000砍399，35000-45000砍599，45000-60000砍799，60000以上砍999
+        // 手动调整利润时，砍一刀区间按手动报价（不含开票价）计算
+        const quoteBase = remarkProfitManual !== null ? sum + remarkProfitManual : basePrice;
         let kanDiscount = 0;
-        if (basePrice < 5000) {
+        if (quoteBase < 5000) {
             kanDiscount = 39;
-        } else if (basePrice < 7500) {
+        } else if (quoteBase < 7500) {
             kanDiscount = 59;
-        } else if (basePrice < 10000) {
+        } else if (quoteBase < 10000) {
             kanDiscount = 79;
-        } else if (basePrice < 15000) {
+        } else if (quoteBase < 15000) {
             kanDiscount = 99;
-        } else if (basePrice < 20000) {
+        } else if (quoteBase < 20000) {
             kanDiscount = 199;
-        } else if (basePrice < 25000) {
+        } else if (quoteBase < 25000) {
             kanDiscount = 299;
-        } else if (basePrice < 35000) {
+        } else if (quoteBase < 35000) {
             kanDiscount = 399;
-        } else if (basePrice < 45000) {
+        } else if (quoteBase < 45000) {
             kanDiscount = 599;
-        } else if (basePrice < 60000) {
+        } else if (quoteBase < 60000) {
             kanDiscount = 799;
         } else {
             kanDiscount = 999;
         }
         // 安全保护：砍一刀不得超过不含开票价的 50%，最低砍一刀金额不得低于 0（即价格太小时不砍）
-        kanDiscount = Math.min(kanDiscount, Math.floor(basePrice / 2));
+        kanDiscount = Math.min(kanDiscount, Math.floor(quoteBase / 2));
         // 优惠价 = 含开票总价 - 砍一刀金额（砍一刀金额按不含开票价计算，相当于先去开票价再砍、砍完再加回开票价）
         let kanPrice = Math.max(0, finalPrice - kanDiscount);
         document.getElementById("finalDiscount").innerText=`${kanPrice} 元`;
@@ -10302,6 +10324,7 @@
         if (btnPu) btnPu.classList.remove('active');
         if (btnZhuan) btnZhuan.classList.remove('active');
         hideUserDropdown();
+        remarkProfitManual = null;
         saveNow();
         calc();
     }
@@ -10689,6 +10712,7 @@
     function reset(skipConfirm){
         if(!skipConfirm && !confirm("确定清空？"))return;
         localStorage.removeItem("last");
+        remarkProfitManual = null;
         invoiceType = null;
         const btnPu = document.getElementById('btn-kai-pu');
         const btnZhuan = document.getElementById('btn-kai-zhuan');
@@ -11442,6 +11466,7 @@
             if (config.services) {
                 loadServices(config.services);
             }
+            remarkProfitManual = null;
             calc();
             saveNow();
             
