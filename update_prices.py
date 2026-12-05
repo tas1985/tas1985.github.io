@@ -94,6 +94,7 @@ RAM_ASC_TECH_ADD = 0
 RAM_ASC_TUF_ADD = 50  # 阿斯加特 TUF联名：源网站价 +50（2026-12-02 起，原 -50/-100 降价规则取消）
 RAM_ASC_TUF_32G_3200_ADD = 90  # 阿斯加特 TUF联名 32G 3200：源网站价 +90
 RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
+RAM_CORSAIR_CMK_32G_3600_ADD = 200  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源网站价 +200
 
 def ram_ref_sync_extra(target_keyword):
     """参考价同步时的额外加价：光威 +99；其他 0"""
@@ -2593,6 +2594,9 @@ def update_ram_prices_new():
                     
                     if new_price is not None:
                         new_price = int(new_price)
+                        if model_name == "海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ":
+                            new_price += RAM_CORSAIR_CMK_32G_3600_ADD
+                            print(f"  💰 海盗船复仇者CMK 32G 3600加价+{RAM_CORSAIR_CMK_32G_3600_ADD}: ￥{new_price}")
                         if new_price != old_price:
                             new_line = re.sub(r'p:\d+', f'p:{new_price}', line)
                             lines[pos] = new_line
