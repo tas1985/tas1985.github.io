@@ -3272,12 +3272,12 @@
             {n:"阿斯加特 弗雷 32G 16*2 3200",p:999},
             {n:"金百达 银爵 32G 16x2 3600 D4 C18",p:1250},
             {n:"阿斯加特_女武神 32G 3600(16*2)套装灯条",p:1600},
-            {n:"金泰克-D4-贪狼星-64G（32GX2）-3200",p:2999},
-            {n:"阿斯加特 DDR4 64G（32X2）3200",p:2998},
+            {n:"金泰克-D4-贪狼星-64G（32GX2）-3200",p:2799},
+            {n:"阿斯加特 DDR4 64G（32X2）3200",p:2799},
             {n:"金士顿KST 64G（32GX2）-D4-3600 野兽",p:3699},
             {n:"阿斯加特女武II RGB白 64G(32G*2) 6000D5 海A-C30",p:7400},
             {n:"阿斯加特女武II RGB 96G(48G*2) 6400 D5 海M-C32",p:3199},
-            {n:"光威 天策 64G（32*2）3200 白色 ",p:2819},
+            {n:"光威 天策 64G（32*2）3200 白色 ",p:2799},
             {n:"金百达_银爵 32G 6000(16*2)套装 c30 m-die",p:1770},
             {n:"金百达_银爵 32G 6000(16*2)套装 c36 ",p:3300},
             {n:"金百达 银爵 16G 6000 D5 C36 长鑫",p:1650},
@@ -4867,20 +4867,22 @@
     };
 
     // ===================== 价格公式计算逻辑 =====================
-    // 定义价格公式：阿斯加特 DDR4 64G（32X2）3200 = 金百达_银爵 32G 3600(16*2)套装 海力士c18 × 2
+    // 指定三款64G内存 = 金百达银爵32G 3600参考价 ×2 +299
     function calculateRamPrices() {
-        // 查找金百达_银爵 32G 3600(16*2)套装 海力士c18 的价格
-        const jbdRam = defaultData.ram.find(item => item.n === "金百达_银爵 32G 3600(16*2)套装 海力士c18");
+        const jbdRam = defaultData.ram.find(item => item.n === "金百达 银爵 32G 16x2 3600 D4 C18");
         if (jbdRam) {
-            const jbdPrice = jbdRam.p;
-            // 计算阿斯加特 DDR4 64G（32X2）3200 的价格
-            const targetPrice = jbdPrice * 2;
-            
-            // 更新阿斯加特 DDR4 64G（32X2）3200 的价格
-            const asgardRam = defaultData.ram.find(item => item.n === "阿斯加特 DDR4 64G（32X2）3200");
-            if (asgardRam) {
-                asgardRam.p = targetPrice;
-            }
+            const targetPrice = jbdRam.p * 2 + 299;
+            const targetNames = [
+                "金泰克-D4-贪狼星-64G（32GX2）-3200",
+                "阿斯加特 DDR4 64G（32X2）3200",
+                "光威 天策 64G（32*2）3200 白色"
+            ];
+            targetNames.forEach(name => {
+                const targetRam = defaultData.ram.find(item => item.n.trim() === name);
+                if (targetRam) {
+                    targetRam.p = targetPrice;
+                }
+            });
         }
     }
 
@@ -11062,7 +11064,9 @@
                 push("ram","阿斯加特 弗雷 32G 16*2 3200 黑甲", price, "与银爵32G同价");
             }
             if(eq(name,"金百达 银爵 32G 16x2 3600 D4 C18")){
-                push("ram","光威 天策 64G（32*2）3200 白色 ", price*2+99, "天策64G=银爵3600×2+99");
+                push("ram","金泰克-D4-贪狼星-64G（32GX2）-3200", price*2+299, "贪狼星64G=银爵3600×2+299");
+                push("ram","阿斯加特 DDR4 64G（32X2）3200", price*2+299, "阿斯加特64G=银爵3600×2+299");
+                push("ram","光威 天策 64G（32*2）3200 白色 ", price*2+299, "天策64G=银爵3600×2+299");
             }
         }
         return out;

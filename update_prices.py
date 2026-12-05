@@ -95,6 +95,7 @@ RAM_ASC_TUF_ADD = 50  # 阿斯加特 TUF联名：源网站价 +50（2026-12-02 �
 RAM_ASC_TUF_32G_3200_ADD = 90  # 阿斯加特 TUF联名 32G 3200：源网站价 +90
 RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
 RAM_CORSAIR_CMK_32G_3600_ADD = 200  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源网站价 +200
+RAM_64G_3200_REF_ADD = 299  # 指定三款64G内存：金百达银爵32G 3600参考价 ×2 +299
 
 def ram_ref_sync_extra(target_keyword):
     """参考价同步时的额外加价：光威 +99；其他 0"""
@@ -2815,35 +2816,15 @@ def update_exist_ram_prices():
                     special_handled = True
                 continue
 
-            # 特殊处理：阿斯加特 DDR4 64G（32X2）3200 参考金百达_银爵 32G 3600(16*2)套装 海力士c18 的价格的2倍
-            if "阿斯加特 DDR4 64G（32X2）3200" in ram_name:
-                print(f"  🔍 查找: 阿斯加特 DDR4 64G（32X2）3200 = 金百达_银爵 32G 3600海力士c18 × 2")
-                
-                # 强制从HTML文件中查找金百达_银爵的价格作为参考
-                ref_price = 0
-                for j in range(start, end + 1):
-                    if "金百达 银爵 32G 16x2 3600 D4 C18" in lines[j]:
-                        price_match = re.search(r'p:(\d+)', lines[j])
-                        if price_match:
-                            ref_price = float(price_match.group(1))
-                            jbd_32g_3600_c18_final = ref_price
-                            print(f"     从HTML获取参考价格: {int(ref_price)}")
-                            break
-                
-                if ref_price > 0:
-                    final_price = ref_price * 2
-                    special_handled = True
-                    print(f"  ★ 匹配成功: {ram_name} -> 金百达_银爵 32G 3600海力士c18 × 2 = {int(final_price)}")
-                else:
-                    print(f"  ⚠ 金百达_银爵 32G 3600(16*2)套装 海力士c18 价格未获取到，跳过更新")
-                    special_handled = True
-                continue
+            # 特殊处理：指定三款64G内存 = 金百达银爵32G 3600参考价 ×2 +299
+            if ram_name.strip() in (
+                "金泰克-D4-贪狼星-64G（32GX2）-3200",
+                "阿斯加特 DDR4 64G（32X2）3200",
+                "光威 天策 64G（32*2）3200 白色",
+            ):
+                print(f"  🔍 查找: {ram_name} = 金百达银爵32G 3600 × 2 + {RAM_64G_3200_REF_ADD}")
 
-            # 特殊处理：光威 天策 64G（32*2）3200 白色 参考金百达_银爵 32G 3600(16*2)套装 海力士c18 的价格的2倍
-            if "光威 天策 64G（32*2）3200 白色" in ram_name:
-                print(f"  🔍 查找: 光威 天策 64G（32*2）3200 白色 = 金百达_银爵 32G 3600海力士c18 × 2")
-                
-                # 强制从HTML文件中查找金百达_银爵的价格作为参考
+                # 强制从HTML文件中查找金百达银爵的价格作为参考
                 ref_price = 0
                 for j in range(start, end + 1):
                     if "金百达 银爵 32G 16x2 3600 D4 C18" in lines[j]:
@@ -2853,13 +2834,13 @@ def update_exist_ram_prices():
                             jbd_32g_3600_c18_final = ref_price
                             print(f"     从HTML获取参考价格: {int(ref_price)}")
                             break
-                
+
                 if ref_price > 0:
-                    final_price = ref_price * 2 + RAM_GLOWAY_ADD
+                    final_price = ref_price * 2 + RAM_64G_3200_REF_ADD
                     special_handled = True
-                    print(f"  ★ 匹配成功: {ram_name} -> 金百达_银爵 32G 3600海力士c18 × 2 + {RAM_GLOWAY_ADD} = {int(final_price)}")
+                    print(f"  ★ 匹配成功: {ram_name} -> 金百达银爵32G 3600 × 2 + {RAM_64G_3200_REF_ADD} = {int(final_price)}")
                 else:
-                    print(f"  ⚠ 金百达_银爵 32G 3600(16*2)套装 海力士c18 价格未获取到，跳过更新")
+                    print(f"  ⚠ 金百达 银爵 32G 16x2 3600 D4 C18 价格未获取到，跳过更新")
                     special_handled = True
                 continue
 
