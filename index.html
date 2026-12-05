@@ -10474,6 +10474,11 @@
         showCoolerImage(defaults.cooler.n);
     }
 
+    // DOM 就绪即启动云同步，不等待图片等页面资源加载完成
+    document.addEventListener('DOMContentLoaded', function(){
+        try { if(window.SyncModule && SyncModule.start) SyncModule.start(); } catch(e){}
+    }, { once: true });
+
     window.onload=async ()=>{
         // 图片缓存改为后台加载，不再阻塞首屏表单恢复与算价（图片展示有异步 IndexedDB 兜底）
         loadCachedImages();
@@ -10558,8 +10563,6 @@
         runWhenIdle(function () {
             // 预加载所有机箱图片到缓存
             try { preloadImages(); } catch(e){}
-            // 启动全自动云同步：自动拉取云端配置并开启每分钟轮询（未配置仓库时静默跳过）
-            try { if(window.SyncModule && SyncModule.start) SyncModule.start(); } catch(e){}
         });
     }
 
@@ -11694,7 +11697,9 @@
             const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
             const timer = ctrl ? setTimeout(()=>ctrl.abort(), 20000) : null;
             try {
-                return await fetch(url, ctrl ? Object.assign({}, opts, {signal: ctrl.signal}) : opts);
+                const fetchOpts = Object.assign({cache: 'no-store'}, opts || {});
+                if(ctrl) fetchOpts.signal = ctrl.signal;
+                return await fetch(url, fetchOpts);
             } catch(e){
                 if(e && e.name === 'AbortError') throw new Error('请求超时（20秒），请检查网络后重试');
                 throw e;
@@ -11711,8 +11716,9 @@
             if(!j || !j.default_branch) throw new Error('仓库信息异常（可能是空仓库，请到网页端初始化）');
             return j;
         }
-        async function giteeList(c, dir){
-            const url = apiBase(c) + dir + '?access_token=' + encodeURIComponent(c.token);
+        async function giteeList(c, dir, branch){
+            const br = branch || c.branch || '';
+            const url = apiBase(c) + dir + '?access_token=' + encodeURIComponent(c.token) + (br ? '&ref=' + encodeURIComponent(br) : '');
             const r = await req(url);
             if(r.status === 404) return [];   // 目录尚不存在视为空
             if(!r.ok) throw new Error('Gitee 返回 ' + r.status + '（请检查仓库名/令牌/网络）');
@@ -11757,8 +11763,9 @@
             } catch(e){ /* 清理失败不影响主流程 */ }
         }
         // 读取文件并返回 sha（自动同步更新文件时需要）；404 返回 null
-        async function giteeStat(c, path){
-            const url = apiBase(c) + path + '?access_token=' + encodeURIComponent(c.token);
+        async function giteeStat(c, path, branch){
+            const br = branch || c.branch || '';
+            const url = apiBase(c) + path + '?access_token=' + encodeURIComponent(c.token) + (br ? '&ref=' + encodeURIComponent(br) : '');
             const r = await req(url);
             if(r.status === 404) return null;
             if(!r.ok) throw new Error('Gitee 返回 ' + r.status);
@@ -11797,7 +11804,8 @@
                 const t = await r.text();
                 throw new Error(explain(r, t));
             }
-            return true;
+            const result = await r.json().catch(()=>null);
+            return { sha: result && result.content ? (result.content.sha || null) : null };
         }
         // 清理超过 24 小时的过期同步文件（尽力而为，不阻塞，兼容 sync/ 目录与根目录）
         function cleanupExpired(c){
@@ -11921,9 +11929,14 @@
             const msg = 'sync upload ' + code;   // 纯 ASCII，避免编码干扰
             try {
                 if(btn){ btn.disabled = true; btn.textContent = '上传中...'; }
-                status('正在校验仓库状态...');
-                const info = await giteeRepoInfo(c);   // 提前校验：空仓库/token/权限问题在此给出明确提示
-                const branch = c.branch || info.default_branch || 'master';
+                status('正在准备上传...');
+                let branch = c.branch;
+                if(!branch){
+                    const info = await giteeRepoInfo(c);
+                    branch = info.default_branch || 'master';
+                    c.branch = branch;
+                    saveCfg(c);
+                }
                 status('正在上传配置到云端...');
                 const tsName = tsFolder(st);
                 let path = SYNC_DIR + '/' + code + '_' + tsName + '.json';
@@ -11959,9 +11972,11 @@
             try {
                 if(btn){ btn.disabled = true; btn.textContent = '获取中...'; }
                 status('正在从云端获取配置...');
-                let files = [];
-                try { files = await giteeList(c, SYNC_DIR); } catch(e){}
-                try { files = files.concat(await giteeList(c, '')); } catch(e){}
+                const lists = await Promise.all([
+                    giteeList(c, SYNC_DIR).catch(()=>[]),
+                    giteeList(c, '').catch(()=>[])
+                ]);
+                const files = lists[0].concat(lists[1]);
                 const re = new RegExp('^(?:PCSYNC_)?' + code + '_\\d{14}\\.json$');
                 const matched = files.filter(f => re.test(f.name || '')).sort((a,b) => (a.name < b.name ? 1 : -1));
                 if(matched.length === 0){ status('同步码不存在或已过期', true); return; }
@@ -12043,6 +12058,11 @@
         let autoStarted = false;                            // 定时器/监听是否已挂载
         let autoDebounceTimer = null;
         let autoLastOkAt = 0;                               // 上次成功同步时间
+        let autoCloudCache = null;                          // 本次页面生命周期内的云端 SHA 与已解码数据缓存
+
+        function autoCacheKey(c, branch, path){
+            return [c.repo, branch || c.branch || '', path].join('|');
+        }
 
         function autoConfigured(){
             const c = cfg();
@@ -12117,31 +12137,56 @@
             return Array.from(map.values()).sort((a,b) => (a._ut||0) - (b._ut||0));
         }
 
+        function refreshSavedConfigViews(){
+            try { initUserDropdown(); } catch(e){}
+            const modal = $('loadModal');
+            if(modal && window.getComputedStyle(modal).display !== 'none'){
+                try { showLoad(); } catch(e){}
+            }
+        }
+
         // ---- 云端固定文件读写 ----
-        async function cloudRead(c){
+        async function cloudRead(c, branch){
             for(let i=0;i<AUTO_PATHS.length;i++){
-                const st = await giteeStat(c, AUTO_PATHS[i]);
+                const path = AUTO_PATHS[i];
+                const slash = path.lastIndexOf('/');
+                const dir = slash >= 0 ? path.slice(0, slash) : '';
+                const name = slash >= 0 ? path.slice(slash + 1) : path;
+                const files = await giteeList(c, dir, branch);
+                const meta = files.find(f => f.path === path || (!f.path && f.name === name));
+                if(!meta) continue;
+
+                const key = autoCacheKey(c, branch, path);
+                if(meta.sha && autoCloudCache && autoCloudCache.key === key && autoCloudCache.sha === meta.sha){
+                    return { path: path, sha: meta.sha, obj: autoCloudCache.obj };
+                }
+
+                // SHA 变化或首次读取时才下载完整文件内容
+                const st = await giteeStat(c, path, branch);
                 if(st && st.content){
                     const text = atob(st.content);
                     if(text.indexOf(AUTO_PREFIX) === 0){
                         const obj = unpackData(text.slice(AUTO_PREFIX.length), 2);
-                        return { path: AUTO_PATHS[i], sha: st.sha, obj: obj };
+                        const sha = st.sha || meta.sha || null;
+                        autoCloudCache = { key: key, path: path, sha: sha, obj: obj };
+                        return { path: path, sha: sha, obj: obj };
                     }
                 }
             }
+            autoCloudCache = null;
             return null;
         }
         async function cloudWrite(c, path, b64, branch, sha){
             const msg = 'auto sync ' + new Date().toISOString().slice(0,19).replace('T',' ');
             try {
-                await giteeWrite(c, path, b64, msg, branch, sha);
-                return path;
+                const result = await giteeWrite(c, path, b64, msg, branch, sha);
+                return { path: path, sha: result ? result.sha : null };
             } catch(e){
                 if(path === AUTO_PATHS[0]){
                     // 子目录写入失败（个别仓库不支持自动建目录）→ 回退根目录
-                    const st2 = await giteeStat(c, AUTO_PATHS[1]).catch(()=>null);
-                    await giteeWrite(c, AUTO_PATHS[1], b64, msg, branch, st2 ? st2.sha : null);
-                    return AUTO_PATHS[1];
+                    const st2 = await giteeStat(c, AUTO_PATHS[1], branch).catch(()=>null);
+                    const result2 = await giteeWrite(c, AUTO_PATHS[1], b64, msg, branch, st2 ? st2.sha : null);
+                    return { path: AUTO_PATHS[1], sha: result2 ? result2.sha : null };
                 }
                 throw e;
             }
@@ -12187,13 +12232,19 @@
             setAutoStatus('syncing');
             try {
                 const c = cfg();
-                const info = await giteeRepoInfo(c);
-                const branch = c.branch || info.default_branch || 'master';
+                let branch = c.branch;
+                if(!branch){
+                    const info = await giteeRepoInfo(c);
+                    branch = info.default_branch || 'master';
+                    c.branch = branch;
+                    saveCfg(c);
+                }
 
+                const remote = await cloudRead(c, branch);
+
+                // 网络等待期间可能刚保存新配置，合并前再取最新本地快照
                 const local = normList(getList());
                 const localSig = sigOf(local);
-
-                const remote = await cloudRead(c);
                 const cloudItems = remote ? normList(remote.obj.items) : [];
                 const cloudSig = sigOf(cloudItems);
 
@@ -12214,16 +12265,26 @@
                     if(lo && (!cl || (lo._ut||0) > (cl._ut||0))) pushed++;
                 });
 
-                // 云端有新内容 → 更新本地存储与客户下拉（不影响当前正在编辑的表单）
+                // 云端有新内容 → 更新本地存储、客户下拉和已打开的配置表（不影响当前编辑表单）
                 if(mergedSig !== localSig){
                     localStorage.setItem('list', JSON.stringify(merged));
-                    try { initUserDropdown(); } catch(e){}
+                    refreshSavedConfigViews();
                 }
                 // 本地有新内容 → 上传合并后的完整数据
                 if(mergedSig !== cloudSig){
                     const payload = { v: 2, updatedAt: Date.now(), items: merged };
                     const b64 = utf8ToB64(AUTO_PREFIX + packData(payload));
-                    await cloudWrite(c, remote ? remote.path : AUTO_PATHS[0], b64, branch, remote ? remote.sha : null);
+                    const written = await cloudWrite(c, remote ? remote.path : AUTO_PATHS[0], b64, branch, remote ? remote.sha : null);
+                    if(written && written.sha){
+                        autoCloudCache = {
+                            key: autoCacheKey(c, branch, written.path),
+                            path: written.path,
+                            sha: written.sha,
+                            obj: payload
+                        };
+                    } else {
+                        autoCloudCache = null;
+                    }
                 }
 
                 autoLastOkAt = Date.now();
@@ -12282,6 +12343,11 @@
                 }, AUTO_POLL_MS);
                 window.addEventListener('online', () => {
                     if(autoEnabled()) autoCycle('online').then(afterAutoCycle).catch(()=>{});
+                });
+                document.addEventListener('visibilitychange', () => {
+                    if(document.visibilityState !== 'hidden' && autoEnabled()){
+                        autoCycle('visible').then(afterAutoCycle).catch(()=>{});
+                    }
                 });
             }
             autoCycle('start').then(afterAutoCycle).catch(()=>{});
