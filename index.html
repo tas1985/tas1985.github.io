@@ -615,12 +615,17 @@
             height:41px !important;
             padding:8px 30px 8px 10px !important;
         }
-        /* 截图专用：价格框¥符号向右移并放大（网页端保持原样） */
+        /* 截图专用：价格框¥符号放大，收窄至75px后同步缩小避免压住数字（网页端保持原样） */
         body.shot-desktop .item-price::before{
-            left: 16px !important;
-            font-size: 34px !important;
-            line-height: 34px !important;
-            margin-top: -17px !important;
+            left: 8px !important;
+            font-size: 26px !important;
+            line-height: 26px !important;
+            margin-top: -13px !important;
+        }
+        /* 截图专用：备注栏价格框与价格栏同为75px，保证对齐 */
+        body.shot-desktop .item-price.remark-price{
+            width: 75px !important;
+            flex: none;
         }
         /* 截图专用：帧数列表行间距（红框区域），适度放宽避免条目过挤；帧数文字底边与游戏名对齐 */
         body.shot-desktop .fps-row{ padding:6px 0 !important; gap:6px !important; }
@@ -8363,7 +8368,7 @@
                             min-width: 0 !important;
                         }
                         .item-price {
-                            width: 85px !important;
+                            width: 75px !important;
                             flex-shrink: 0 !important;
                             position: relative !important;
                         }
@@ -8633,7 +8638,7 @@
                                 font-size: 20px !important;
                             }
                             .item-price {
-                                width: 85px !important;
+                                width: 75px !important;
                             }
                             .user, .item {
                                 height: auto !important;
@@ -9017,7 +9022,7 @@
                             min-width: 0 !important;
                         }
                         .item-price {
-                            width: 85px !important;
+                            width: 75px !important;
                             flex-shrink: 0 !important;
                             position: relative !important;
                         }
@@ -9281,7 +9286,7 @@
                                 font-size: 20px !important;
                             }
                             .item-price {
-                                width: 85px !important;
+                                width: 75px !important;
                             }
                             .user, .item {
                                 height: auto !important;
