@@ -622,6 +622,10 @@
             line-height: 34px !important;
             margin-top: -17px !important;
         }
+        /* 截图专用：价格栏保持原宽度，避免大号¥符号与价格数字重叠 */
+        body.shot-desktop .item-price{
+            width: 100px;
+        }
         /* 截图专用：帧数列表行间距（红框区域），适度放宽避免条目过挤；帧数文字底边与游戏名对齐 */
         body.shot-desktop .fps-row{ padding:6px 0 !important; gap:6px !important; }
         body.shot-desktop .fps-line{ margin-bottom:4px !important; gap:0 4px !important; align-items:flex-end !important; }
@@ -885,7 +889,7 @@
             position:relative;
         }
         .item-price{
-            width:100px;
+            width:85px;
             position: relative; /* 新增：用于¥符号定位 */
         }
         /* 风扇数量调节器：位于风扇输入栏与价格栏之间 */
@@ -944,7 +948,7 @@
         }
         /* 新增：备注栏价格框 - 与配件价格栏一致，保留¥符号 */
         .item-price.remark-price {
-            width: 100px;
+            width: 85px;
             flex: none;
         }
         input.combo{
@@ -1836,7 +1840,7 @@
             white-space: nowrap;
         }
         .remark-row .item-price.remark-price {
-            width: 100px;
+            width: 85px;
             flex: none;
         }
 
