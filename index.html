@@ -615,13 +615,6 @@
             height:41px !important;
             padding:8px 30px 8px 10px !important;
         }
-        /* 截图专用：价格框¥符号放大，收窄至75px后同步缩小避免压住数字（网页端保持原样） */
-        body.shot-desktop .item-price::before{
-            left: 8px !important;
-            font-size: 26px !important;
-            line-height: 26px !important;
-            margin-top: -13px !important;
-        }
         /* 截图专用：备注栏价格框与价格栏同为75px，保证对齐 */
         body.shot-desktop .item-price.remark-price{
             width: 75px !important;
@@ -881,7 +874,7 @@
             .subtitle {
                 font-size: 18px !important;
             }
-            .item-price::before {
+            .item-price .yen {
                 font-size: 18px !important;
             }
         }
@@ -934,9 +927,8 @@
             font-weight:bold;
             color:#333;
         }
-        /* 新增：价格框¥符号样式 */
-        .item-price::before {
-            content: '¥';
+        /* ¥符号：改用真实元素渲染，避免截图(html2canvas)下伪元素字号/位置失效 */
+        .item-price .yen {
             position: absolute;
             left: 8px;
             top: 50%;
@@ -946,6 +938,7 @@
             font-weight: bold;
             z-index: 1;
             line-height: 18px;
+            pointer-events: none;
         }
         /* 新增：备注栏价格框 - 与配件价格栏一致，保留¥符号 */
         .item-price.remark-price {
@@ -2303,7 +2296,7 @@
             width: 50px !important;
             flex-shrink: 0;
         }
-        body.mobile-mode .item-price::before{
+        body.mobile-mode .item-price .yen{
             font-size: 12px !important;
             left: 2px !important;
             margin-top: -7px !important;
@@ -2545,7 +2538,7 @@
             <div class="clear-btn" onclick="clearItem('cpu')">×</div>
             <div class="dropdown" id="cpu-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="cpu-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="cpu-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6.5" width="19" height="9.5" rx="1.5"/><rect x="5.5" y="9" width="3.2" height="4.5" rx="0.4"/><rect x="10.4" y="9" width="3.2" height="4.5" rx="0.4"/><path d="M16.2 9v4.5M18 9v4.5M5.5 16v2.5M9.5 16v2.5M13.5 16v2.5M17.5 16v2.5"/></svg></span> 内存</div>
@@ -2554,7 +2547,7 @@
             <div class="clear-btn" onclick="clearItem('ram')">×</div>
             <div class="dropdown" id="ram-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="ram-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="ram-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6.5" y="6.5" width="6" height="6" rx="0.5"/><path d="M15.5 7.5h2.7M15.5 10.2h2.7M6.5 17.5h3.5"/><circle cx="15.8" cy="15.8" r="1.7"/></svg></span> 主板</div>
@@ -2568,6 +2561,7 @@
             </div>
         </div>
         <div class="item-price">
+            <span class="yen">¥</span>
             <input class="price" id="board-p" oninput="calc()">
         </div>
     </div>
@@ -2578,7 +2572,7 @@
             <div class="clear-btn" onclick="clearItem('cooler')">×</div>
             <div class="dropdown" id="cooler-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="cooler-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="cooler-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="10" rx="1.5"/><circle cx="12.5" cy="11" r="3.1"/><circle cx="12.5" cy="11" r="0.8" fill="#555" stroke="none"/><path d="M5.5 16v2.5M9 16v2.5M12.5 16v2.5M16 16v2.5M19.5 16v2.5"/></svg></span> 显卡</div>
@@ -2587,7 +2581,7 @@
             <div class="clear-btn" onclick="clearItem('vga')">×</div>
             <div class="dropdown" id="vga-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="vga-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="vga-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M7.5 7.5h4.5"/><circle cx="17" cy="7.5" r="0.9" fill="#555" stroke="none"/><rect x="7" y="13" width="10" height="4" rx="1"/></svg></span> 固态</div>
@@ -2596,7 +2590,7 @@
             <div class="clear-btn" onclick="clearItem('ssd')">×</div>
             <div class="dropdown" id="ssd-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="ssd-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="ssd-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><circle cx="11.5" cy="12" r="4.2"/><circle cx="11.5" cy="12" r="0.7" fill="#555" stroke="none"/><path d="M12 11.5l4.6-4.6"/><circle cx="17.4" cy="6.2" r="1.1"/></svg></span> 机械</div>
@@ -2605,7 +2599,7 @@
             <div class="clear-btn" onclick="clearItem('hdd')">×</div>
             <div class="dropdown" id="hdd-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="hdd-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="hdd-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2"/><circle cx="12" cy="6.3" r="1.2"/><path d="M9.5 15.5h5M9.5 18h5"/></svg></span> 机箱</div>
@@ -2614,7 +2608,7 @@
             <div class="clear-btn" onclick="clearItem('case')">×</div>
             <div class="dropdown" id="case-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="case-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="case-p" oninput="calc()"></div>
     </div>
     <div class="item">
         <div class="item-label"><span class="icon-gray"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 12C10.9 9.6 10.9 6.8 12 4.2C13.1 6.8 13.1 9.6 12 12Z" fill="#555" stroke="none"/><path d="M12 12C10.9 9.6 10.9 6.8 12 4.2C13.1 6.8 13.1 9.6 12 12Z" fill="#555" stroke="none" transform="rotate(120 12 12)"/><path d="M12 12C10.9 9.6 10.9 6.8 12 4.2C13.1 6.8 13.1 9.6 12 12Z" fill="#555" stroke="none" transform="rotate(240 12 12)"/><circle cx="12" cy="12" r="1.7"/></svg></span> 风扇</div>
@@ -2628,7 +2622,7 @@
             <div class="fan-qty-num" id="fan-qty-num">7</div>
             <div class="fan-qty-btn" id="fan-qty-plus">+</div>
         </div>
-        <div class="item-price"><input class="price" id="fan-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="fan-p" oninput="calc()"></div>
     </div>
     <!-- 电源调整到机箱之后、风扇之后 -->
     <div class="item">
@@ -2638,7 +2632,7 @@
             <div class="clear-btn" onclick="clearItem('power')">×</div>
             <div class="dropdown" id="power-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="power-p" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="power-p" oninput="calc()"></div>
     </div>
     <!-- 新增其他配件栏目 -->
     <div class="item">
@@ -2648,7 +2642,7 @@
             <div class="clear-btn" onclick="clearItem('other')">×</div>
             <div class="dropdown" id="other-drop"></div>
         </div>
-        <div class="item-price"><input class="price" id="other-p" value="0" oninput="calc()"></div>
+        <div class="item-price"><span class="yen">¥</span><input class="price" id="other-p" value="0" oninput="calc()"></div>
     </div>
     <!-- 新增备注栏目 -->
     <div class="item has-service">
@@ -2656,7 +2650,7 @@
         <div class="remark-container">
             <div class="remark-row">
                 <input class="remark-input remark-text" id="remark1" oninput="saveNow()" value="6%润：调货装机走线系统调试打包、店铺运营、三年一对一售后">
-                <div class="item-price remark-price"><input class="price" id="remark1-p" title="利润可手动修改，主机总价随之调整" oninput="onRemarkProfitInput()"></div>
+                <div class="item-price remark-price"><span class="yen">¥</span><input class="price" id="remark1-p" title="利润可手动修改，主机总价随之调整" oninput="onRemarkProfitInput()"></div>
             </div>
             <textarea class="remark-input" id="remark2" oninput="saveNow()" rows="1">盒装CPU、主板、内存、固态、显卡等包装盒一起发货，运费到付80左右含保价</textarea>
         </div>
@@ -8108,6 +8102,13 @@
     })();
 
     // 保存截图功能
+    // 截图专用：价格栏¥符号用真实元素渲染，统一字号并垂直居中（html2canvas对伪元素支持不可靠）
+    function applyShotYenStyle(clonedDoc){
+        clonedDoc.querySelectorAll('.item-price .yen').forEach(function(y){
+            y.style.cssText = 'position:absolute;left:6px;top:50%;margin-top:-8px;font-size:16px;line-height:16px;font-weight:bold;color:#2563EB;z-index:1;';
+        });
+    }
+
     function saveScreenshot() {
         // 检查html2canvas是否加载成功
         if (typeof html2canvas === 'undefined') {
@@ -8151,6 +8152,7 @@
                     clonedDoc.body.classList.remove('mobile-mode');
                     // 强制桌面左右排布，保证截图里帧数栏在配置单右侧
                     clonedDoc.body.classList.add('shot-desktop');
+                    applyShotYenStyle(clonedDoc);
                     // 强制 fps-panel 高度 = container-main(配置单卡片)高度，截图底边精确对齐
                     const cm = clonedDoc.querySelector('.container-main');
                     const fp = clonedDoc.querySelector('.fps-panel');
@@ -8767,6 +8769,7 @@
                     // 强制桌面左右排布，保证截图里帧数栏在配置单右侧
                     clonedDoc.body.classList.add('shot-desktop');
                     if (_wasMobile) clonedDoc.body.classList.add('shot-mobile');
+                    applyShotYenStyle(clonedDoc);
                     // 强制 fps-panel 高度 = container-main(配置单卡片)高度，截图底边精确对齐
                     const cm = clonedDoc.querySelector('.container-main');
                     const fp = clonedDoc.querySelector('.fps-panel');
