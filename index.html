@@ -11641,6 +11641,84 @@
         });
         // 切换后重新计算总价，确保主机总价显示同步
         try { calc(); } catch(e) {}
+        if (!isMobile) { try { closePriceQuick(); } catch(e) {} }
+    }
+
+    // 手机模式：点击价格栏弹出快捷改价条（默认全选数字，便于一次删除或修改）
+    var _pqTarget = null;
+    function openPriceQuick(inp){
+        _pqTarget = inp;
+        var bar = document.getElementById('priceQuickBar');
+        var qi = document.getElementById('priceQuickInput');
+        var title = document.getElementById('priceQuickTitle');
+        var row = inp.closest('.item');
+        var label = row ? row.querySelector('.item-label') : null;
+        var name = label ? label.textContent.replace(/[\s\u00a0]+/g, '') : '';
+        title.textContent = name ? ('修改「' + name + '」价格') : '修改价格';
+        qi.value = inp.value || '';
+        bar.style.display = 'block';
+        var selectAll = function(){
+            try { qi.focus(); qi.setSelectionRange(0, qi.value.length); } catch(e) {}
+        };
+        selectAll();
+        setTimeout(selectAll, 100);
+    }
+    function syncPriceQuick(){
+        if(!_pqTarget) return;
+        var qi = document.getElementById('priceQuickInput');
+        _pqTarget.value = qi.value;
+        try {
+            if (typeof _pqTarget.oninput === 'function') { _pqTarget.oninput(); } else { calc(); }
+        } catch(e) {}
+    }
+    function clearPriceQuick(){
+        var qi = document.getElementById('priceQuickInput');
+        qi.value = '';
+        syncPriceQuick();
+        try { qi.focus(); } catch(e) {}
+    }
+    function closePriceQuick(){
+        var bar = document.getElementById('priceQuickBar');
+        if(bar) bar.style.display = 'none';
+        var qi = document.getElementById('priceQuickInput');
+        if(qi) { try { qi.blur(); } catch(e) {} }
+        _pqTarget = null;
+    }
+    (function(){
+        function intercept(e){
+            if(!document.body.classList.contains('mobile-mode')) return;
+            var t = e.target;
+            if(!t || !t.closest) return;
+            var inp = t.closest('input.price');
+            if(!inp) return;
+            e.preventDefault();
+            e.stopPropagation();
+            openPriceQuick(inp);
+        }
+        document.addEventListener('touchstart', intercept, {passive:false, capture:true});
+        document.addEventListener('mousedown', intercept, true);
+        // 点击快捷改价条以外的区域时收起
+        document.addEventListener('touchstart', function(e){
+            var bar = document.getElementById('priceQuickBar');
+            if(!bar || bar.style.display === 'none') return;
+            if(bar.contains(e.target)) return;
+            closePriceQuick();
+        }, {passive:true});
+        document.addEventListener('mousedown', function(e){
+            var bar = document.getElementById('priceQuickBar');
+            if(!bar || bar.style.display === 'none') return;
+            if(bar.contains(e.target)) return;
+            closePriceQuick();
+        });
+    })();
+    // 手机键盘弹出时把快捷改价条顶到键盘上方
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function(){
+            var bar = document.getElementById('priceQuickBar');
+            if(!bar || bar.style.display === 'none') return;
+            var hidden = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+            bar.style.bottom = (12 + hidden) + 'px';
+        });
     }
 
     // ============================================================
@@ -12418,6 +12496,15 @@
         };
     })();
 </script>
+<div id="priceQuickBar" style="display:none;position:fixed;left:8px;right:8px;bottom:12px;z-index:99999;background:#fff;border:2px solid #2563EB;border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,0.25);font-family:inherit;">
+    <div id="priceQuickTitle" style="font-size:13px;color:#2563EB;font-weight:bold;margin-bottom:6px;">修改价格</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+        <span style="color:#2563EB;font-size:20px;font-weight:bold;">¥</span>
+        <input id="priceQuickInput" type="text" inputmode="decimal" oninput="syncPriceQuick()" style="flex:1;min-width:0;font-size:22px;font-weight:bold;text-align:right;padding:8px 10px;border:1px solid #93b4f5;border-radius:8px;outline:none;color:#333;background:#fff;">
+        <button type="button" onclick="clearPriceQuick()" style="padding:8px 10px;border:1px solid #93b4f5;background:#EFF4FF;color:#2563EB;border-radius:8px;font-size:14px;">删除</button>
+        <button type="button" onclick="closePriceQuick()" style="padding:8px 12px;border:none;background:#2563EB;color:#fff;border-radius:8px;font-size:14px;font-weight:bold;">确定</button>
+    </div>
+</div>
 </body>
 </html>
 
