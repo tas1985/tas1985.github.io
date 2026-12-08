@@ -8102,15 +8102,58 @@
     })();
 
     // 保存截图功能
-    // 截图专用：¥符号与价格数字使用同一字体，并按输入框中线定位，保证底部与数字齐平
+    // 截图专用：¥符号与价格数字使用同一字体、底部对齐；五位以上价格时自动左移/缩小，避免盖住数字
     function applyShotYenStyle(clonedDoc){
+        var cvs = clonedDoc.createElement('canvas');
+        var ctx = cvs.getContext('2d');
         clonedDoc.querySelectorAll('.item-price').forEach(function(w){
             var yen = w.querySelector('.yen');
             var inp = w.querySelector('input.price');
             if (!yen || !inp) return;
             var cs = clonedDoc.defaultView.getComputedStyle(inp);
-            yen.style.cssText = 'position:absolute;left:6px;top:50%;margin-top:-10.5px;' +
-                'font-size:' + parseFloat(cs.fontSize) + 'px;line-height:16px;font-family:' + cs.fontFamily + ';' +
+            var fw = cs.fontWeight || 'normal';
+            var family = cs.fontFamily;
+            var baseFs = parseFloat(cs.fontSize) || 16;
+            var pr = parseFloat(cs.paddingRight) || 0;
+            var br = parseFloat(cs.borderRightWidth) || 0;
+            var textStart = 0;
+            try {
+                ctx.font = fw + ' ' + baseFs + 'px ' + family;
+                var textW = ctx.measureText(inp.value || '0').width;
+                var iw = w.clientWidth || 0;
+                if (iw > 0) textStart = iw - pr - br - textW;
+            } catch(e) { textStart = 0; }
+
+            var fs = baseFs;
+            var gap = 2;
+            var left = 6;
+            var yenW = 0;
+            try { ctx.font = fw + ' ' + fs + 'px ' + family; yenW = ctx.measureText('¥').width; } catch(e) {}
+            // 价格数字较长、可用空间不足时：先左移¥，仍不够再缩小¥字号
+            if (textStart > 0 && yenW > 0 && left + yenW + gap > textStart) {
+                left = Math.max(1, textStart - yenW - gap);
+                if (left + yenW + gap > textStart) {
+                    var avail = Math.max(6, textStart - gap - 2);
+                    fs = Math.max(10, Math.floor(baseFs * (avail / yenW) * 10) / 10);
+                    left = 1;
+                }
+            }
+            // 字号变化后补偿位置，保证¥底部与数字基线保持齐平
+            var mt = -10.5;
+            if (fs !== baseFs) {
+                var shift = function(f){
+                    try {
+                        ctx.font = fw + ' ' + f + 'px ' + family;
+                        var m = ctx.measureText('¥');
+                        var asc = m.fontBoundingBoxAscent || f * 0.8;
+                        var desc = m.fontBoundingBoxDescent || f * 0.2;
+                        return (16 - (asc + desc)) / 2 + asc;
+                    } catch(e) { return 0; }
+                };
+                mt = -10.5 + (shift(baseFs) - shift(fs));
+            }
+            yen.style.cssText = 'position:absolute;left:' + left + 'px;top:50%;margin-top:' + mt + 'px;' +
+                'font-size:' + fs + 'px;line-height:16px;font-family:' + family + ';' +
                 'font-weight:bold;color:#2563EB;z-index:1;';
         });
     }
@@ -8158,7 +8201,6 @@
                     clonedDoc.body.classList.remove('mobile-mode');
                     // 强制桌面左右排布，保证截图里帧数栏在配置单右侧
                     clonedDoc.body.classList.add('shot-desktop');
-                    applyShotYenStyle(clonedDoc);
                     // 强制 fps-panel 高度 = container-main(配置单卡片)高度，截图底边精确对齐
                     const cm = clonedDoc.querySelector('.container-main');
                     const fp = clonedDoc.querySelector('.fps-panel');
@@ -8656,6 +8698,7 @@
                         }
                     `;
                     clonedDoc.head.appendChild(style);
+                    applyShotYenStyle(clonedDoc);
                 }
             }).then(canvas => {
                 // 生成文件名（使用当前日期时间）
@@ -8775,7 +8818,6 @@
                     // 强制桌面左右排布，保证截图里帧数栏在配置单右侧
                     clonedDoc.body.classList.add('shot-desktop');
                     if (_wasMobile) clonedDoc.body.classList.add('shot-mobile');
-                    applyShotYenStyle(clonedDoc);
                     // 强制 fps-panel 高度 = container-main(配置单卡片)高度，截图底边精确对齐
                     const cm = clonedDoc.querySelector('.container-main');
                     const fp = clonedDoc.querySelector('.fps-panel');
@@ -9305,6 +9347,7 @@
                         }
                     `;
                     clonedDoc.head.appendChild(style);
+                    applyShotYenStyle(clonedDoc);
                 }
             }).then(canvas => {
                 const now = new Date();
