@@ -8105,7 +8105,7 @@
     // 截图专用：价格栏¥符号用真实元素渲染，统一字号并垂直居中（html2canvas对伪元素支持不可靠）
     function applyShotYenStyle(clonedDoc){
         clonedDoc.querySelectorAll('.item-price .yen').forEach(function(y){
-            y.style.cssText = 'position:absolute;left:6px;top:50%;margin-top:-8px;font-size:16px;line-height:16px;font-weight:bold;color:#2563EB;z-index:1;';
+            y.style.cssText = 'position:absolute;left:6px;top:50%;margin-top:-10px;font-size:16px;line-height:16px;font-weight:bold;color:#2563EB;z-index:1;';
         });
     }
 
