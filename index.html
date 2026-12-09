@@ -2765,8 +2765,8 @@
         </div>
     </div>
     <div class="fps-tabs">
-        <button class="fps-tab active" type="button" data-res="1k" onclick="setFpsRes('1k')">1K</button>
-        <button class="fps-tab" type="button" data-res="2k" onclick="setFpsRes('2k')">2K</button>
+        <button class="fps-tab" type="button" data-res="1k" onclick="setFpsRes('1k')">1K</button>
+        <button class="fps-tab active" type="button" data-res="2k" onclick="setFpsRes('2k')">2K</button>
         <button class="fps-tab" type="button" data-res="4k" onclick="setFpsRes('4k')">4K</button>
     </div>
     <div class="fps-list" id="fpsList"></div>
@@ -9929,7 +9929,7 @@
     };
     const FPS_CPU_GAMING_KEYS = Object.keys(FPS_CPU_GAMING).sort((a, b) => b.length - a.length);
     const FPS_RES_INDEX = { "1k": 0, "2k": 1, "4k": 2 };
-    let fpsResolution = "1k";
+    let fpsResolution = "2k";
 
     // 实测帧数修正表：特定 CPU + 显卡组合下的实测值（以 1080p 为准），
     // 其他分辨率按该游戏的显卡负载系数等比换算
@@ -10131,7 +10131,7 @@
     }
 
     function setFpsRes(res) {
-        fpsResolution = res in FPS_RES_INDEX ? res : "1k";
+        fpsResolution = res in FPS_RES_INDEX ? res : "2k";
         document.querySelectorAll(".fps-tab").forEach(function(btn) {
             btn.classList.toggle("active", btn.dataset.res === fpsResolution);
         });
