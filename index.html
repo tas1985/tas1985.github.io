@@ -344,6 +344,19 @@
             margin-left:4px;
             color:#2563EB;
         }
+        .fps-title-wrap{
+            display:flex;
+            flex-direction:column;
+            align-items:flex-start;
+            gap:2px;
+        }
+        .fps-sub{
+            font-size:11px;
+            font-weight:700;
+            color:#DC2626;
+            line-height:1.2;
+            white-space:nowrap;
+        }
         .fps-tabs{
             display:flex;
             gap:4px;
@@ -2746,7 +2759,10 @@
     <!-- 游戏帧数测算（根据当前配置实时估算，位于配置单卡片右侧） -->
     <div class="fps-panel" id="fpsPanel">
     <div class="fps-head">
-        <div class="fps-title">游戏帧数 <em>预估</em></div>
+        <div class="fps-title-wrap">
+            <div class="fps-title">游戏帧数预估</div>
+            <div class="fps-sub">模拟显示器分辨率。</div>
+        </div>
     </div>
     <div class="fps-tabs">
         <button class="fps-tab active" type="button" data-res="1k" onclick="setFpsRes('1k')">1K</button>
