@@ -7717,122 +7717,40 @@
     function match(key){
         let val=document.getElementById(key).value.toLowerCase();
         let box=document.getElementById(key+"-drop");
-        box.innerHTML="";
         const isMobile = document.body.classList.contains('mobile-mode');
-        // 手机模式：若输入框已选中某配件，展开完整列表并把当前已选配件置顶，保持至重新选择
-        let arr;
+        const src = data[key] || [];
+        // 一次性算出要展示的行及其在原始数据中的索引，避免逐行 indexOf 造成 O(n²)
+        let arr = [];
         if (isMobile && val) {
-            const exactIdx = data[key].findIndex(i => i.n.toLowerCase() === val);
+            // 手机模式：若输入框已选中某配件，展开完整列表并把当前已选配件置顶，保持至重新选择
+            const exactIdx = src.findIndex(i => i.n.toLowerCase() === val);
             if (exactIdx >= 0) {
-                arr = data[key].slice();
-                const [sel] = arr.splice(exactIdx, 1);
-                arr.unshift(sel);
+                arr.push({ i: src[exactIdx], idx: exactIdx });
+                for (let j = 0; j < src.length; j++) { if (j !== exactIdx) arr.push({ i: src[j], idx: j }); }
             } else {
-                arr = data[key].filter(i => i.n.toLowerCase().includes(val));
+                for (let j = 0; j < src.length; j++) { if (src[j].n.toLowerCase().includes(val)) arr.push({ i: src[j], idx: j }); }
             }
         } else {
             // 即使输入为空，点击也显示全部列表
-            arr = val ? data[key].filter(i=>i.n.toLowerCase().includes(val)) : data[key];
+            for (let j = 0; j < src.length; j++) { if (!val || src[j].n.toLowerCase().includes(val)) arr.push({ i: src[j], idx: j }); }
         }
         if(arr.length===0){
+            box.innerHTML="";
             box.style.display="none";
             return;
         }
-        arr.forEach((i, idx)=>{
-            let d=document.createElement("div");
-            const origIdx = data[key].indexOf(i); // 始终用原始数据索引，置顶/过滤后仍指向正确配件
-            // 配件名称和价格布局
-            d.innerHTML = `
-                <span>${i.n}</span>
-                <span class="dropdown-price">¥${i.p}</span>
-                <span class="dropdown-delete" data-type="${key}" data-index="${origIdx}">×</span>
-            `;
-            
-            // 选中该行配件的统一处理：touchend 快路径 + click 兜底（手机/桌面均可点空白区域选中）
-            let done = false;
-            let touchStartTime = 0;
-            let touchStartY = 0;
-            let isScrolling = false;
-            const selectRow = () => {
-                if (done) return;
-                done = true;
-                document.getElementById(key).value = i.n;
-                if(key === 'fan'){
-                    // 风扇按 数量×单价 计价；套装类（含 + / N个 / 副屏 / 霓虹线）数量自动重置为1
-                    fanUnitPrice = i.p;
-                    if(/\+|\d+个|副屏|霓虹线/.test(i.n)){
-                        fanQty = 1;
-                        document.getElementById('fan-qty-num').textContent = fanQty;
-                    }
-                    document.getElementById(key+"-p").value = fanUnitPrice * fanQty;
-                } else {
-                    document.getElementById(key+"-p").value = i.p;
-                }
-                document.getElementById(key).classList.add('selected');
-                // 手机模式：高亮所选行并稍延后关闭下拉，给出"已选择该配件"的反馈
-                if (document.body.classList.contains('mobile-mode')) {
-                    d.classList.add('dropdown-row-selected');
-                    setTimeout(() => { box.style.display = "none"; }, 240);
-                } else {
-                    box.style.display = "none";
-                }
-                calc();
-                saveNow();
-
-                if(key === 'case') showCaseImage(i.n);
-                if(key === 'cooler') showCoolerImage(i.n);
-                if(key === 'vga') showVgaImage(i.n);
-            };
-
-            d.addEventListener('touchstart', function(e) {
-                touchStartTime = Date.now();
-                touchStartY = e.touches[0].clientY;
-                isScrolling = false;
-            }, {passive: true});
-
-            d.addEventListener('touchmove', function(e) {
-                if (Math.abs(e.touches[0].clientY - touchStartY) > 5) {
-                    isScrolling = true;
-                }
-            }, {passive: true});
-
-            d.addEventListener('touchend', function(e) {
-                const touchDuration = Date.now() - touchStartTime;
-                // 短时间点击且非滚动 → 选中（上滑下滑后再次轻点仍可触发）
-                if (!isScrolling && touchDuration < 300) {
-                    selectRow();
-                }
-            }, {passive: true});
-
-            // 点击事件（桌面 + 手机兜底）：点击该行任意位置（含名称、价格与行内空白区域）均可选中
-            d.addEventListener('click', function(e) {
-                if (e.target.classList.contains('dropdown-delete')) return;
-                selectRow();
-            });
-            
-            // 下拉列表删除按钮点击事件 - 已禁用
-            const deleteBtn = d.querySelector('.dropdown-delete');
-            deleteBtn.addEventListener('click', function(e) {
-                e.stopPropagation(); // 阻止事件冒泡
-                // 删除功能已禁用，不执行任何操作
-            });
-
-            // 右键点击显示删除菜单（保留原有功能）
-            d.oncontextmenu=(e)=>{
-                e.preventDefault();
-                // 存储选中的配件信息
-                selectedItem.type = key;
-                selectedItem.index = origIdx;
-                // 显示右键菜单
-                const menu = document.getElementById('contextMenu');
-                menu.style.display = 'block';
-                menu.style.left = `${e.pageX}px`;
-                menu.style.top = `${e.pageY}px`;
-                // 隐藏下拉框
-                box.style.display="none";
-            };
-            box.appendChild(d);
-        });
+        bindDropdownDelegation(key, box);
+        // 一次性拼接整张列表，只触发一次 DOM 更新（原来逐行建节点 + 每行 5 个监听器，输入时明显卡顿）
+        let html = "";
+        for (let n = 0; n < arr.length; n++) {
+            const i = arr[n].i, idx = arr[n].idx;
+            html += '<div class="dropdown-row" data-idx="' + idx + '">' +
+                '<span>' + i.n + '</span>' +
+                '<span class="dropdown-price">¥' + i.p + '</span>' +
+                '<span class="dropdown-delete" data-type="' + key + '" data-index="' + idx + '">×</span>' +
+            '</div>';
+        }
+        box.innerHTML = html;
         box.style.display="block";
         box.style.zIndex = 999999;
         box.style.position = "absolute";
@@ -7847,6 +7765,94 @@
         // 确保下拉列表可以滚动
         box.style.overflowY = "auto";
         box.style.overflowX = "hidden";
+    }
+
+    // 下拉列表事件委托：每个下拉框只绑定一次，替代原来“每一行各绑 5 个监听器”的做法
+    function bindDropdownDelegation(key, box){
+        if (box.dataset.delegated === "1") return;
+        box.dataset.delegated = "1";
+        let touchStartTime = 0, touchStartY = 0, isScrolling = false;
+        const rowOf = (e) => (e.target && e.target.closest) ? e.target.closest('.dropdown-row') : null;
+
+        // 选中该行配件的统一处理：touchend 快路径 + click 兜底（手机/桌面均可点空白区域选中）
+        const chooseRow = (row) => {
+            if (!row || row.dataset.picked === "1") return;
+            const i = data[key][parseInt(row.dataset.idx, 10)];
+            if (!i) return;
+            row.dataset.picked = "1";
+            document.getElementById(key).value = i.n;
+            if(key === 'fan'){
+                // 风扇按 数量×单价 计价；套装类（含 + / N个 / 副屏 / 霓虹线）数量自动重置为1
+                fanUnitPrice = i.p;
+                if(/\+|\d+个|副屏|霓虹线/.test(i.n)){
+                    fanQty = 1;
+                    document.getElementById('fan-qty-num').textContent = fanQty;
+                }
+                document.getElementById(key+"-p").value = fanUnitPrice * fanQty;
+            } else {
+                document.getElementById(key+"-p").value = i.p;
+            }
+            document.getElementById(key).classList.add('selected');
+            // 手机模式：高亮所选行并稍延后关闭下拉，给出"已选择该配件"的反馈
+            if (document.body.classList.contains('mobile-mode')) {
+                row.classList.add('dropdown-row-selected');
+                setTimeout(() => { box.style.display = "none"; }, 240);
+            } else {
+                box.style.display = "none";
+            }
+            calc();
+            saveNow();
+
+            if(key === 'case') showCaseImage(i.n);
+            if(key === 'cooler') showCoolerImage(i.n);
+            if(key === 'vga') showVgaImage(i.n);
+        };
+
+        box.addEventListener('touchstart', function(e) {
+            touchStartTime = Date.now();
+            touchStartY = e.touches[0].clientY;
+            isScrolling = false;
+        }, {passive: true});
+
+        box.addEventListener('touchmove', function(e) {
+            if (Math.abs(e.touches[0].clientY - touchStartY) > 5) {
+                isScrolling = true;
+            }
+        }, {passive: true});
+
+        box.addEventListener('touchend', function(e) {
+            const touchDuration = Date.now() - touchStartTime;
+            // 短时间点击且非滚动 → 选中（上滑下滑后再次轻点仍可触发）
+            if (!isScrolling && touchDuration < 300) {
+                chooseRow(rowOf(e));
+            }
+        }, {passive: true});
+
+        // 点击事件（桌面 + 手机兜底）：点击该行任意位置（含名称、价格与行内空白区域）均可选中
+        box.addEventListener('click', function(e) {
+            if (e.target.classList && e.target.classList.contains('dropdown-delete')) {
+                e.stopPropagation(); // 删除功能已禁用，仅阻止冒泡
+                return;
+            }
+            chooseRow(rowOf(e));
+        });
+
+        // 右键点击显示删除菜单（保留原有功能）
+        box.addEventListener('contextmenu', function(e) {
+            const row = rowOf(e);
+            if (!row) return;
+            e.preventDefault();
+            // 存储选中的配件信息
+            selectedItem.type = key;
+            selectedItem.index = parseInt(row.dataset.idx, 10);
+            // 显示右键菜单
+            const menu = document.getElementById('contextMenu');
+            menu.style.display = 'block';
+            menu.style.left = `${e.pageX}px`;
+            menu.style.top = `${e.pageY}px`;
+            // 隐藏下拉框
+            box.style.display="none";
+        });
     }
 
     // 删除下拉列表中的配件项
@@ -10095,8 +10101,9 @@
             '</div>';
         }).join("");
         list.dataset.ready = "1";
-        // 异步预拉取未缓存的游戏封面图，存进 IndexedDB 供下次使用
-        preloadGameCovers();
+        // 异步预拉取未缓存的游戏封面图，存进 IndexedDB 供下次使用（放到空闲时，避免首屏抢带宽）
+        var idleCb = window.requestIdleCallback || function(cb){ setTimeout(cb, 1000); };
+        idleCb(function(){ preloadGameCovers(); });
     }
 
     // 预拉取未缓存的游戏封面图：fetch 远程 → saveToCache(blob) → 若页面上有对应 img 则即时替换 src
@@ -10566,8 +10573,9 @@
     }, { once: true });
 
     window.onload=async ()=>{
-        // 图片缓存改为后台加载，不再阻塞首屏表单恢复与算价（图片展示有异步 IndexedDB 兜底）
-        loadCachedImages();
+        // 图片缓存改为浏览器空闲时再读取，不再与首屏表单恢复/算价争抢主线程（图片展示有异步 IndexedDB 兜底）
+        var runWhenIdle = window.requestIdleCallback || function(cb){ setTimeout(cb, 300); };
+        runWhenIdle(function(){ try { loadCachedImages(); } catch(e){} });
         
         let d=localStorage.getItem("last");
         if(d){
@@ -10644,12 +10652,8 @@
             }
         });
         
-        // 非关键任务延迟到浏览器空闲时执行（性能优化：不阻塞首屏交互）
-        var runWhenIdle = window.requestIdleCallback || function(cb){ setTimeout(cb, 300); };
-        runWhenIdle(function () {
-            // 预加载所有机箱图片到缓存
-            try { preloadImages(); } catch(e){}
-        });
+        // 不再在后台批量预下载全部机箱/散热器/显卡图片（近千张，会长时间占用网络与主线程）。
+        // 图片在选中配件时按需下载并缓存；需要全量缓存时，可从“图片缓存”弹窗手动下载。
     }
 
     function save(){
