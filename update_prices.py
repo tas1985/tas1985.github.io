@@ -2005,58 +2005,55 @@ def update_gpu_prices():
                             print(f"  ★ RTX5080 按源站均价: {model_name[:40]}... ￥{old_price} -> ￥{RTX5080_FIXED_PRICE}")
         print(f"✅ RTX5080 统一按源站平均价 ￥{RTX5080_FIXED_PRICE} 兜底更新 {rtx5080_count} 个未匹配型号（源站价格优先）")
 
-        # 特殊处理：微星 RTX5060TI 8G 价格按"七彩虹 RTX5060TI 8G 战斧 DUO 双扇"价格+49更新
-        # 16G 已在上方统一固定价处理，此处跳过
-        # 大小写不同（RTX5060TI/Ti/ti、8G/8g、16G/16g）与品牌前缀（"微星 "/"微星-"）均需匹配
-        msi_ref = {}
+        # 特殊处理：RTX5060TI 8G 源站未匹配到的型号，统一按"七彩虹 RTX5060TI 8G 战斧 DUO 双扇"价格+100更新
+        # 16G 已在上方统一固定价处理，此处跳过；型号名缺少显存标记时按 8G 处理（与页面手动改价联动规则一致）
+        rtx5060ti_8g_ref_price = None
         for ref_line in lines[start_idx:end_idx]:
             ref_match = re.search(r'{n:"([^"]+)",p:(\d+)}', ref_line)
             if not ref_match:
                 continue
             ref_name = ref_match.group(1)
             ref_lower = ref_name.lower()
-            if "七彩虹" in ref_name and "rtx5060ti" in ref_lower and "战斧" in ref_name and "duo" in ref_lower:
-                if re.search(r'(?<!\d)16gb?', ref_lower):
-                    msi_ref['16g'] = int(ref_match.group(2))
-                elif re.search(r'(?<!\d)8gb?', ref_lower):
-                    msi_ref['8g'] = int(ref_match.group(2))
-        msi_count = 0
-        if msi_ref:
+            if ("七彩虹" in ref_name and "rtx5060ti" in ref_lower
+                    and "战斧" in ref_name and "duo" in ref_lower
+                    and re.search(r'(?<!\d)8gb?', ref_lower)):
+                rtx5060ti_8g_ref_price = int(ref_match.group(2))
+                break
+        rtx5060ti_8g_count = 0
+        if rtx5060ti_8g_ref_price is not None:
             for i in range(start_idx + 1, end_idx):
                 if i in source_matched_positions:
                     continue
                 line = lines[i]
-                if '{n:"' in line and '",p:' in line:
-                    model_match = re.search(r'{n:"([^"]+)",p:(\d+)}', line)
-                    if model_match:
-                        model_name = model_match.group(1)
-                        old_price = int(model_match.group(2))
-                        model_lower = model_name.lower()
-                        if "微星" not in model_name or "rtx5060ti" not in model_lower:
-                            continue
-                        # 先匹配16G再匹配8G，避免误判
-                        if re.search(r'(?<!\d)16gb?', model_lower):
-                            continue
-                        elif re.search(r'(?<!\d)8gb?', model_lower):
-                            ref_price = msi_ref.get('8g')
-                            add = 49
-                        else:
-                            print(f"  ⚠️ 微星5060TI型号缺少显存标记，跳过: {model_name[:40]}...")
-                            continue
-                        if ref_price is None:
-                            print(f"  ⚠️ 未找到七彩虹战斧DUO 8G 参考价，跳过: {model_name[:40]}...")
-                            continue
-                        new_price = ref_price + add
-                        if old_price != new_price:
-                            lines[i] = re.sub(r'p:\d+', f'p:{new_price}', line)
-                            msi_count += 1
-                            print(f"  ★ 微星RTX5060TI 8G 更新: {model_name[:40]}... ￥{old_price} -> ￥{new_price}（七彩虹战斧DUO ￥{ref_price}+{add}）")
-                        else:
-                            print(f"  ≡ 微星RTX5060TI 8G 价格已正确: {model_name[:40]}... ￥{old_price}")
-            ref8_str = f"￥{msi_ref['8g']}+49=￥{msi_ref['8g'] + 49}" if '8g' in msi_ref else "未找到"
-            print(f"✅ 微星 RTX5060TI 8G 价格更新完成 {msi_count} 个（参考:七彩虹战斧DUO {ref8_str}）")
+                if '{n:"' not in line or '",p:' not in line:
+                    continue
+                model_match = re.search(r'{n:"([^"]+)",p:(\d+)}', line)
+                if not model_match:
+                    continue
+                model_name = model_match.group(1)
+                old_price = int(model_match.group(2))
+                model_lower = model_name.lower()
+                if "rtx5060ti" not in model_lower:
+                    continue
+                # 参考型号本身保持源站价格
+                if model_name == "七彩虹 RTX5060TI 8G 战斧 DUO 双扇":
+                    continue
+                # 撼讯由 update_hanxun_prices() 单独处理
+                if model_name.startswith("撼讯"):
+                    continue
+                # 16G 型号已按固定价处理，跳过
+                if re.search(r'(?<!\d)16gb?', model_lower):
+                    continue
+                new_price = rtx5060ti_8g_ref_price + 100
+                if old_price != new_price:
+                    lines[i] = re.sub(r'p:\d+', f'p:{new_price}', line)
+                    rtx5060ti_8g_count += 1
+                    print(f"  ★ RTX5060TI 8G 更新: {model_name[:40]}... ￥{old_price} -> ￥{new_price}（七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100）")
+                else:
+                    print(f"  ≡ RTX5060TI 8G 价格已正确: {model_name[:40]}... ￥{old_price}")
+            print(f"✅ RTX5060TI 8G 未匹配型号按七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100=￥{rtx5060ti_8g_ref_price + 100} 更新 {rtx5060ti_8g_count} 个")
         else:
-            print("⚠️ 未找到七彩虹 RTX5060TI 战斧 DUO 双扇 参考型号，微星价格未更新")
+            print("⚠️ 未找到七彩虹 RTX5060TI 8G 战斧 DUO 双扇 参考型号，RTX5060TI 8G 价格未更新")
 
         # 特殊处理：微星 RTX5060（非TI）8G 价格按"七彩虹 RTX5060 8G 战斧 DUO 双扇"价格+100更新
         # 仅处理"微星-"前缀型号：这些型号不参与跨品牌匹配，源站无同型号时会一直停留在旧价
@@ -2356,15 +2353,6 @@ def update_gpu_prices():
             "微星-RTX5070 12G SHADOW 3X OC 幻影师3风扇": 7800,
             "微星-RTX5070 12G SHADOW 2X OC 幻影师2风扇": 7650,
             "微星-RTX5060TI 16G VENTUS 2X OC 万图师2风扇": 6600,
-            "微星 RTX5060TI VENTUS 2X 8G 万图师 双扇": 4220,
-            "微星 RTX5060TI GAMING DUKE 3X龙爵": 4420,
-            "微星-RTX5060TI 8G GAMING TRIO OC WHITE 白魔龙": 4780,
-            "微星-RTX5060TI 8G GAMING TRIO OC 魔龙": 4780,
-            "微星-RTX5060TI 8G GAMING DUKE 3X OC PLUS 龙爵PLUS": 4420,
-            "微星-RTX5060TI 8G VENTUS 3X OC 万图师3风扇": 4420,
-            "微星-RTX5060TI 8G VENTUS 2X OC WHITE 万图师2风扇白": 4270,
-            "微星-RTX5060TI 8G VENTUS 2X OC PLUS 万图师2风扇": 4220,
-            "微星-RTX5060TI 8G SHADOW 2X OC 幻影师2风扇": 4200,
             "微星-RTX5060 8G GAMING TRIO OC WHITE 白魔龙3风扇": 4050,
             "微星-RTX5060 8G GAMING TRIO OC 黑魔龙3风扇": 4050,
             "微星-RTX5060 8G GAMING DUKE 3X OC PLUS 龙爵3风扇": 3870,
