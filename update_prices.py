@@ -2005,7 +2005,7 @@ def update_gpu_prices():
                             print(f"  ★ RTX5080 按源站均价: {model_name[:40]}... ￥{old_price} -> ￥{RTX5080_FIXED_PRICE}")
         print(f"✅ RTX5080 统一按源站平均价 ￥{RTX5080_FIXED_PRICE} 兜底更新 {rtx5080_count} 个未匹配型号（源站价格优先）")
 
-        # 特殊处理：源网站没有的 RTX5060TI 8G 型号，统一按"七彩虹 RTX5060TI 8G 战斧 DUO 双扇"价格+100更新
+        # 特殊处理：源网站没有的 RTX5060TI 8G 型号，统一按"七彩虹 RTX5060TI 8G 战斧 DUO 双扇"价格+199更新
         # 16G 已在上方统一固定价处理，此处跳过；型号名缺少显存标记时按 8G 处理（与页面手动改价联动规则一致）
         # 源站确有同名的 RTX5060TI 8G 型号时保留源站价格，只有源站没有的型号才按本规则定价
         source_5060ti_8g_names = set()
@@ -2052,14 +2052,14 @@ def update_gpu_prices():
                 # 16G 型号已按固定价处理，跳过
                 if re.search(r'(?<!\d)16gb?', model_lower):
                     continue
-                new_price = rtx5060ti_8g_ref_price + 100
+                new_price = rtx5060ti_8g_ref_price + 199
                 if old_price != new_price:
                     lines[i] = re.sub(r'p:\d+', f'p:{new_price}', line)
                     rtx5060ti_8g_count += 1
-                    print(f"  ★ RTX5060TI 8G 更新: {model_name[:40]}... ￥{old_price} -> ￥{new_price}（七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100）")
+                    print(f"  ★ RTX5060TI 8G 更新: {model_name[:40]}... ￥{old_price} -> ￥{new_price}（七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+199）")
                 else:
                     print(f"  ≡ RTX5060TI 8G 价格已正确: {model_name[:40]}... ￥{old_price}")
-            print(f"✅ RTX5060TI 8G 源站没有的型号按七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100=￥{rtx5060ti_8g_ref_price + 100} 更新 {rtx5060ti_8g_count} 个")
+            print(f"✅ RTX5060TI 8G 源站没有的型号按七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+199=￥{rtx5060ti_8g_ref_price + 199} 更新 {rtx5060ti_8g_count} 个")
         else:
             print("⚠️ 未找到七彩虹 RTX5060TI 8G 战斧 DUO 双扇 参考型号，RTX5060TI 8G 价格未更新")
 
