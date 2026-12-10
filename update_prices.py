@@ -2648,6 +2648,34 @@ def update_ram_prices_new():
                         print(f"  ★ 特殊更新：{target_keyword} = {ref_keyword}(￥{ref_price}) -> ￥{synced_price}")
                     break
 
+        # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 + 50 ====================
+        # 16G 参考行在数组中位于 32G 目标行之前，主循环已更新其价格，这里读取最终值同步
+        hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
+        hmde_32g_keyword = "阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔"
+        hmde_16g_price = None
+        for temp_line in lines:
+            if hmde_16g_keyword in temp_line:
+                ref_price_match = re.search(r'p:(\d+)', temp_line)
+                if ref_price_match:
+                    hmde_16g_price = int(ref_price_match.group(1))
+                    break
+        if hmde_16g_price is None:
+            print(f"  ⚠️ 特殊更新跳过：未找到参考型号 {hmde_16g_keyword}，{hmde_32g_keyword} 保留原价")
+        else:
+            hmde_32g_price = hmde_16g_price * 2 + 50
+            for ref_pos in range(start_idx, end_idx + 1):
+                if hmde_32g_keyword in lines[ref_pos]:
+                    old_target_match = re.search(r'p:(\d+)', lines[ref_pos])
+                    old_target_price = int(old_target_match.group(1)) if old_target_match else None
+                    lines[ref_pos] = re.sub(r'p:\d+', f'p:{hmde_32g_price}', lines[ref_pos])
+                    if old_target_price == hmde_32g_price:
+                        same_count += 1
+                        print(f"  ≡ 特殊价格不变：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 ￥{hmde_32g_price}")
+                    else:
+                        update_count += 1
+                        print(f"  ★ 特殊更新：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 -> ￥{hmde_32g_price}")
+                    break
+
         # 自动追加新的内存型号
         new_models_added = []
         for source_name, source_price in ram_dict.items():
@@ -3109,6 +3137,31 @@ def update_exist_ram_prices():
                     if old_gw_price != synced_price:
                         cnt += 1
                         print(f"  ★ 最终同步：{gw_keyword} = {ref_keyword}(￥{ref_price}) + {synced_price - ref_price} -> ￥{synced_price}")
+                    break
+
+        # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 + 50 ====================
+        # 主循环会把 16G 参考行与 32G 目标行都按爬取价重算，写盘前再按最终 16G 价格同步一次，确保规则不被覆盖
+        hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
+        hmde_32g_keyword = "阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔"
+        hmde_16g_price = None
+        for temp_line in lines:
+            if hmde_16g_keyword in temp_line:
+                ref_price_match = re.search(r"p:(\d+)", temp_line)
+                if ref_price_match:
+                    hmde_16g_price = int(ref_price_match.group(1))
+                    break
+        if hmde_16g_price is None:
+            print(f"  ⚠ 最终同步跳过：未找到参考型号 {hmde_16g_keyword}，{hmde_32g_keyword} 保留原价")
+        else:
+            hmde_32g_price = hmde_16g_price * 2 + 50
+            for idx, temp_line in enumerate(lines):
+                if hmde_32g_keyword in temp_line and re.search(r'p:\d+', temp_line):
+                    old_hmde_match = re.search(r'p:(\d+)', temp_line)
+                    old_hmde_price = int(old_hmde_match.group(1)) if old_hmde_match else None
+                    lines[idx] = re.sub(r"p:\d+(?:\.\d+)?", f"p:{hmde_32g_price}", temp_line)
+                    if old_hmde_price != hmde_32g_price:
+                        cnt += 1
+                        print(f"  ★ 最终同步：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 -> ￥{hmde_32g_price}")
                     break
 
         with open(HTML_FILE, "w", encoding="utf-8") as f:
