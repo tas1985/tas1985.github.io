@@ -2005,8 +2005,14 @@ def update_gpu_prices():
                             print(f"  ★ RTX5080 按源站均价: {model_name[:40]}... ￥{old_price} -> ￥{RTX5080_FIXED_PRICE}")
         print(f"✅ RTX5080 统一按源站平均价 ￥{RTX5080_FIXED_PRICE} 兜底更新 {rtx5080_count} 个未匹配型号（源站价格优先）")
 
-        # 特殊处理：RTX5060TI 8G 源站未匹配到的型号，统一按"七彩虹 RTX5060TI 8G 战斧 DUO 双扇"价格+100更新
+        # 特殊处理：源网站没有的 RTX5060TI 8G 型号，统一按"七彩虹 RTX5060TI 8G 战斧 DUO 双扇"价格+100更新
         # 16G 已在上方统一固定价处理，此处跳过；型号名缺少显存标记时按 8G 处理（与页面手动改价联动规则一致）
+        # 源站确有同名的 RTX5060TI 8G 型号时保留源站价格，只有源站没有的型号才按本规则定价
+        source_5060ti_8g_names = set()
+        for source_name in gpu_dict:
+            source_compact = re.sub(r'\s+', '', source_name).lower()
+            if "rtx5060ti" in source_compact and not re.search(r'(?<!\d)16gb?', source_compact):
+                source_5060ti_8g_names.add(source_compact)
         rtx5060ti_8g_ref_price = None
         for ref_line in lines[start_idx:end_idx]:
             ref_match = re.search(r'{n:"([^"]+)",p:(\d+)}', ref_line)
@@ -2022,8 +2028,6 @@ def update_gpu_prices():
         rtx5060ti_8g_count = 0
         if rtx5060ti_8g_ref_price is not None:
             for i in range(start_idx + 1, end_idx):
-                if i in source_matched_positions:
-                    continue
                 line = lines[i]
                 if '{n:"' not in line or '",p:' not in line:
                     continue
@@ -2033,7 +2037,11 @@ def update_gpu_prices():
                 model_name = model_match.group(1)
                 old_price = int(model_match.group(2))
                 model_lower = model_name.lower()
-                if "rtx5060ti" not in model_lower:
+                model_compact = re.sub(r'\s+', '', model_lower)
+                if "rtx5060ti" not in model_compact:
+                    continue
+                # 源站确有该型号：保留源站价格（源站价格优先）
+                if model_compact in source_5060ti_8g_names:
                     continue
                 # 参考型号本身保持源站价格
                 if model_name == "七彩虹 RTX5060TI 8G 战斧 DUO 双扇":
@@ -2051,7 +2059,7 @@ def update_gpu_prices():
                     print(f"  ★ RTX5060TI 8G 更新: {model_name[:40]}... ￥{old_price} -> ￥{new_price}（七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100）")
                 else:
                     print(f"  ≡ RTX5060TI 8G 价格已正确: {model_name[:40]}... ￥{old_price}")
-            print(f"✅ RTX5060TI 8G 未匹配型号按七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100=￥{rtx5060ti_8g_ref_price + 100} 更新 {rtx5060ti_8g_count} 个")
+            print(f"✅ RTX5060TI 8G 源站没有的型号按七彩虹战斧DUO ￥{rtx5060ti_8g_ref_price}+100=￥{rtx5060ti_8g_ref_price + 100} 更新 {rtx5060ti_8g_count} 个")
         else:
             print("⚠️ 未找到七彩虹 RTX5060TI 8G 战斧 DUO 双扇 参考型号，RTX5060TI 8G 价格未更新")
 
