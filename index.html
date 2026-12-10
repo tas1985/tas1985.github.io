@@ -10206,6 +10206,8 @@
             const measured = getMeasuredFps(g, cpuValue, vgaValue, resIdx);
             fps = measured !== null ? measured : Math.round(fps);
             if (g.cap) fps = Math.min(fps, g.cap);
+            // 所有配置在 2K 分辨率下的最终显示帧率统一提高 20%
+            if (resIdx === FPS_RES_INDEX["2k"]) fps = Math.round(fps * 1.2);
             return fps;
         });
         // 统一比例基准：当前配置下的最高帧数（至少 1，避免除零）
