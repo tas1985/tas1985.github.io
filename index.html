@@ -2340,8 +2340,8 @@
         body.mobile-mode .item:not(.has-service) > .item-label{
             cursor: pointer;
         }
-        body.mobile-mode .item:not(.has-service) > .item-label::after{
-            content: '✎';
+        /* 铅笔图标用真实元素插入（截图克隆时会被移除，避免出现在配置单图片里） */
+        .label-edit-icon{
             font-size: 10px;
             line-height: 1;
             color: #2563EB;
@@ -8246,6 +8246,8 @@
                     // 在克隆的文档中调整样式
                     // 移除手机模式，确保截图按电脑模式效果生成
                     clonedDoc.body.classList.remove('mobile-mode');
+                    // 移除手机模式下的配件名铅笔编辑图标，避免出现在配置单图片里
+                    clonedDoc.querySelectorAll('.label-edit-icon').forEach(function(el){ el.remove(); });
                     // 强制桌面左右排布，保证截图里帧数栏在配置单右侧
                     clonedDoc.body.classList.add('shot-desktop');
                     // 强制 fps-panel 高度 = container-main(配置单卡片)高度，截图底边精确对齐
@@ -8862,6 +8864,8 @@
                     const _wasMobile = clonedDoc.body.classList.contains('mobile-mode');
                     // 移除手机模式，确保截图按电脑模式效果生成
                     clonedDoc.body.classList.remove('mobile-mode');
+                    // 移除手机模式下的配件名铅笔编辑图标，避免出现在配置单图片里
+                    clonedDoc.querySelectorAll('.label-edit-icon').forEach(function(el){ el.remove(); });
                     // 强制桌面左右排布，保证截图里帧数栏在配置单右侧
                     clonedDoc.body.classList.add('shot-desktop');
                     if (_wasMobile) clonedDoc.body.classList.add('shot-mobile');
@@ -11712,11 +11716,27 @@
             }
         }, {passive: true});
     })();
+    // 手机模式：给配件名称标签插入/移除铅笔图标（真实元素，截图克隆时整体移除）
+    function syncLabelEditIcons(isMobile){
+        if(isMobile === undefined) isMobile = document.body.classList.contains('mobile-mode');
+        if(isMobile){
+            document.querySelectorAll('.item:not(.has-service) > .item-label').forEach(function(label){
+                if(label.querySelector('.label-edit-icon')) return;
+                var s = document.createElement('span');
+                s.className = 'label-edit-icon';
+                s.textContent = '✎';
+                label.appendChild(s);
+            });
+        } else {
+            document.querySelectorAll('.label-edit-icon').forEach(function(el){ el.remove(); });
+        }
+    }
     // 一键切换手机模式 / 切换回原模式
     function toggleMobileMode() {
         const body = document.body;
         body.classList.toggle('mobile-mode');
         const isMobile = body.classList.contains('mobile-mode');
+        syncLabelEditIcons(isMobile);
         // 清除密码弹窗可能遗留的内联 overflow:hidden，否则页面会被锁死无法滑动
         if (body.style.overflow === 'hidden') { body.style.overflow = ''; }
         const btn = document.getElementById('mobileToggleBtn');
@@ -11744,7 +11764,7 @@
         var title = document.getElementById('priceQuickTitle');
         var row = inp.closest('.item');
         var label = row ? row.querySelector('.item-label') : null;
-        var name = label ? label.textContent.replace(/[\s\u00a0]+/g, '') : '';
+        var name = label ? label.textContent.replace(/[✎\s\u00a0]+/g, '') : '';
         title.textContent = name ? ('修改「' + name + '」价格') : '修改价格';
         qi.value = inp.value || '';
         bar.style.display = 'block';
@@ -11788,7 +11808,7 @@
         var key = inp.id || '';
         var row = inp.closest('.item');
         var label = row ? row.querySelector('.item-label') : null;
-        var name = label ? label.textContent.replace(/[\s\u00a0]+/g, '') : '';
+        var name = label ? label.textContent.replace(/[✎\s\u00a0]+/g, '') : '';
         title.textContent = name ? ('修改「' + name + '」配件名称') : '输入配件名称';
         var drop = document.getElementById(key + '-drop');
         if(drop) drop.style.display = 'none';
