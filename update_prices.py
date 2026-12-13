@@ -1292,6 +1292,12 @@ def find_next_non_ssd_line(lines, start_pos):
                 break
     return pos
 
+# 指定固态型号固定加价（在源站匹配价 + 容量加成的基础上叠加，负值表示减价）
+SSD_MODEL_ADJUST = {
+    # 宏碁 N3500 512G 按源站（佰维 NV3500 512G）价格 -50
+    "宏碁 N3500 512G NVME PCIE3.0 读3500 TLC": -50,
+}
+
 def get_ssd_capacity_bonus(name):
     """根据SSD容量返回价格加成：1T+50，2T+100（雷克沙不享受容量加成）"""
     # 雷克沙固态不再享受容量加成（1T 不加 +50，2T 不加 +100）
@@ -1398,6 +1404,8 @@ def update_ssd_prices():
             
             # 获取容量加成
             capacity_bonus = get_ssd_capacity_bonus(ssd_name)
+            # 指定型号的固定加价/减价
+            model_adjust = SSD_MODEL_ADJUST.get(ssd_name, 0)
             
             # 检查是否是特殊型号
             if ssd_name in special_models:
@@ -1418,7 +1426,7 @@ def update_ssd_prices():
             
             # 先尝试精确匹配
             if ssd_name in ssd_dict:
-                new_price = ssd_dict[ssd_name] + capacity_bonus
+                new_price = ssd_dict[ssd_name] + capacity_bonus + model_adjust
                 if new_price != old_price:
                     lines[i] = re.sub(r'p:\d+', f'p:{new_price}', line)
                     updated += 1
@@ -1459,7 +1467,7 @@ def update_ssd_prices():
                     best_match = (crawled_name, crawled_price)
             
             if best_match:
-                new_price = best_match[1] + capacity_bonus
+                new_price = best_match[1] + capacity_bonus + model_adjust
                 if new_price != old_price:
                     lines[i] = re.sub(r'p:\d+', f'p:{new_price}', line)
                     updated += 1
@@ -1499,7 +1507,7 @@ def update_ssd_prices():
                 if ssd["name"] not in existing_names and (not ssd_key or ssd_key not in existing_keys):
                     # 应用容量加成
                     bonus = get_ssd_capacity_bonus(ssd["name"])
-                    final_price = ssd["price"] + bonus
+                    final_price = ssd["price"] + bonus + SSD_MODEL_ADJUST.get(ssd["name"], 0)
                     new_ssd_lines.append(f'{SSD_APPEND_INDENT}{{n:"{ssd["name"]}",p:{final_price}}},\n')
             
             # 在目标位置后插入新的SSD数据
