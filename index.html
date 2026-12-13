@@ -2336,6 +2336,19 @@
             display: block !important;
             right: 8px !important;
         }
+        /* 手机模式：点击左侧配件名可打开改名条，误触×清空后也能重新输入名称 */
+        body.mobile-mode .item:not(.has-service) > .item-label{
+            cursor: pointer;
+        }
+        body.mobile-mode .item:not(.has-service) > .item-label::after{
+            content: '✎';
+            font-size: 10px;
+            line-height: 1;
+            color: #2563EB;
+            margin-left: 2px;
+            opacity: .8;
+            flex-shrink: 0;
+        }
         /* 下拉列表项加大便于手指点击，加长至可显示12个型号 */
         body.mobile-mode .dropdown,
         body.mobile-mode .user-dropdown{
@@ -11724,6 +11737,7 @@
     // 手机模式：点击价格栏弹出快捷改价条（默认全选数字，便于一次删除或修改）
     var _pqTarget = null;
     function openPriceQuick(inp){
+        try { closeNameQuick(); } catch(e) {}
         _pqTarget = inp;
         var bar = document.getElementById('priceQuickBar');
         var qi = document.getElementById('priceQuickInput');
@@ -11761,6 +11775,104 @@
         if(qi) { try { qi.blur(); } catch(e) {} }
         _pqTarget = null;
     }
+
+    // 手机模式：配件名称快捷编辑条（点击左侧配件名打开，误触×清空后可重新输入名称）
+    var _nqTarget = null;
+    function openNameQuick(inp){
+        if(!inp) return;
+        try { closePriceQuick(); } catch(e) {}
+        _nqTarget = inp;
+        var bar = document.getElementById('nameQuickBar');
+        var qi = document.getElementById('nameQuickInput');
+        var title = document.getElementById('nameQuickTitle');
+        var key = inp.id || '';
+        var row = inp.closest('.item');
+        var label = row ? row.querySelector('.item-label') : null;
+        var name = label ? label.textContent.replace(/[\s\u00a0]+/g, '') : '';
+        title.textContent = name ? ('修改「' + name + '」配件名称') : '输入配件名称';
+        var drop = document.getElementById(key + '-drop');
+        if(drop) drop.style.display = 'none';
+        qi.value = inp.value || '';
+        bar.style.display = 'block';
+        var selectAll = function(){
+            try { qi.focus(); qi.setSelectionRange(0, qi.value.length); } catch(e) {}
+        };
+        selectAll();
+        setTimeout(selectAll, 100);
+    }
+    function syncNameQuick(){
+        if(!_nqTarget) return;
+        var qi = document.getElementById('nameQuickInput');
+        if(qi) _nqTarget.value = qi.value;
+    }
+    function clearNameQuick(){
+        var qi = document.getElementById('nameQuickInput');
+        qi.value = '';
+        syncNameQuick();
+        try { qi.focus(); } catch(e) {}
+    }
+    function closeNameQuick(){
+        var bar = document.getElementById('nameQuickBar');
+        if(bar) bar.style.display = 'none';
+        if(_nqTarget){
+            var inp = _nqTarget;
+            var key = inp.id;
+            var val = inp.value || '';
+            var hit = null;
+            try {
+                var list = (typeof data !== 'undefined' && data[key]) ? data[key] : [];
+                for (var i = 0; i < list.length; i++) { if (list[i].n === val) { hit = list[i]; break; } }
+            } catch(e) {}
+            if(hit){ inp.classList.add('selected'); } else { inp.classList.remove('selected'); }
+            // 名称能精确匹配到型号时才同步对应图片，自定义文字保持原图片不动
+            if(hit && key === 'case') showCaseImage(hit.n);
+            if(hit && key === 'cooler') showCoolerImage(hit.n);
+            if(hit && key === 'vga') showVgaImage(hit.n);
+            try { calc(); } catch(e) {}
+            try { saveNow(); } catch(e) {}
+        }
+        var qi = document.getElementById('nameQuickInput');
+        if(qi) { try { qi.blur(); } catch(e) {} }
+        _nqTarget = null;
+    }
+    (function(){
+        // 点击左侧配件名 → 打开改名条（仅手机模式）
+        document.addEventListener('click', function(e){
+            if(!document.body.classList.contains('mobile-mode')) return;
+            var t = e.target;
+            if(!t || !t.closest) return;
+            var label = t.closest('.item-label');
+            if(!label || label.closest('.user')) return;
+            var row = label.closest('.item');
+            if(!row || row.classList.contains('has-service')) return;
+            var inp = row.querySelector('input.combo');
+            if(!inp) return;
+            e.preventDefault();
+            openNameQuick(inp);
+        }, true);
+        // 点击改名条以外的区域时收起
+        document.addEventListener('touchstart', function(e){
+            var bar = document.getElementById('nameQuickBar');
+            if(!bar || bar.style.display === 'none') return;
+            if(bar.contains(e.target)) return;
+            closeNameQuick();
+        }, {passive:true});
+        document.addEventListener('mousedown', function(e){
+            var bar = document.getElementById('nameQuickBar');
+            if(!bar || bar.style.display === 'none') return;
+            if(bar.contains(e.target)) return;
+            closeNameQuick();
+        });
+        // 手机键盘弹出时把改名条顶到键盘上方
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', function(){
+                var bar = document.getElementById('nameQuickBar');
+                if(!bar || bar.style.display === 'none') return;
+                var hidden = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+                bar.style.bottom = (12 + hidden) + 'px';
+            });
+        }
+    })();
     (function(){
         function intercept(e){
             if(!document.body.classList.contains('mobile-mode')) return;
@@ -12573,6 +12685,14 @@
         };
     })();
 </script>
+<div id="nameQuickBar" style="display:none;position:fixed;left:8px;right:8px;bottom:12px;z-index:99999;background:#fff;border:2px solid #2563EB;border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,0.25);font-family:inherit;">
+    <div id="nameQuickTitle" style="font-size:13px;color:#2563EB;font-weight:bold;margin-bottom:6px;">输入配件名称</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+        <input id="nameQuickInput" type="text" oninput="syncNameQuick()" style="flex:1;min-width:0;font-size:15px;font-weight:bold;padding:8px 10px;border:1px solid #93b4f5;border-radius:8px;outline:none;color:#333;background:#fff;-webkit-user-select:text;user-select:text;">
+        <button type="button" onclick="clearNameQuick()" style="padding:8px 10px;border:1px solid #93b4f5;background:#EFF4FF;color:#2563EB;border-radius:8px;font-size:14px;">清空</button>
+        <button type="button" onclick="closeNameQuick()" style="padding:8px 12px;border:none;background:#2563EB;color:#fff;border-radius:8px;font-size:14px;font-weight:bold;">确定</button>
+    </div>
+</div>
 <div id="priceQuickBar" style="display:none;position:fixed;left:8px;right:8px;bottom:12px;z-index:99999;background:#fff;border:2px solid #2563EB;border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,0.25);font-family:inherit;">
     <div id="priceQuickTitle" style="font-size:13px;color:#2563EB;font-weight:bold;margin-bottom:6px;">修改价格</div>
     <div style="display:flex;align-items:center;gap:8px;">
