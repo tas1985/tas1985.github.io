@@ -138,6 +138,9 @@ def mb_price_adjust(name, price):
 CPU_R5_5500_SAN_DELTA = 40  # AMD R5 5500 散：源站价 +40
 def cpu_price_adjust(name, price):
     """特定型号 CPU 价格调整"""
+    # AMD R5-5600 盒装固定 649 元（用户指定 2026-12-15，避免被源站价覆盖）
+    if name.startswith("AMD R5-5600 盒装"):
+        return 649
     # AMD R5 5500 散 = 源网站价格 +40
     if "AMD" in name.upper() and "5500" in name and "散" in name:
         return price + CPU_R5_5500_SAN_DELTA
