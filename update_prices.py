@@ -94,13 +94,16 @@ RAM_ASC_TECH_ADD = 0
 RAM_ASC_TUF_ADD = 50  # 阿斯加特 TUF联名：源网站价 +50（2026-12-02 起，原 -50/-100 降价规则取消）
 RAM_ASC_TUF_32G_3200_ADD = 90  # 阿斯加特 TUF联名 32G 3200：源网站价 +90
 RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
-RAM_CORSAIR_CMK_32G_3600_ADD = 200  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源网站价 +200
+RAM_CORSAIR_CMK_32G_3600_ADD = 49  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源站金百达银爵32G 3600参考价 +49
+RAM_CORSAIR_CMK_32G_3600_REF = "金百达 银爵 32G 16x2 3600 D4 C18"
 RAM_64G_3200_REF_ADD = 299  # 指定三款64G内存：金百达银爵32G 3600参考价 ×2 +299
 
 def ram_ref_sync_extra(target_keyword):
-    """参考价同步时的额外加价：光威 +99；其他 0"""
+    """参考价同步时的额外加价：光威 +99；海盗船 +49；其他 0"""
     if "光威" in target_keyword:
         return RAM_GLOWAY_ADD
+    if "海盗船" in target_keyword:
+        return RAM_CORSAIR_CMK_32G_3600_ADD
     return 0
 
 def ram_price_adjust(name, price):
@@ -2602,9 +2605,6 @@ def update_ram_prices_new():
                     
                     if new_price is not None:
                         new_price = int(new_price)
-                        if model_name == "海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ":
-                            new_price += RAM_CORSAIR_CMK_32G_3600_ADD
-                            print(f"  💰 海盗船复仇者CMK 32G 3600加价+{RAM_CORSAIR_CMK_32G_3600_ADD}: ￥{new_price}")
                         if new_price != old_price:
                             new_line = re.sub(r'p:\d+', f'p:{new_price}', line)
                             lines[pos] = new_line
@@ -2628,6 +2628,7 @@ def update_ram_prices_new():
             ("光威 天策 32G（16*2）3200 白色", "金百达 银爵 32G 16x2 3200 D4 C16"),
             ("阿斯加特 弗雷 16G 8*2 3200 黑甲", "金百达 银爵 16G 8x2 3200 D4 C16"),
             ("阿斯加特 弗雷 32G 16*2 3200 黑甲", "金百达 银爵 32G 16x2 3200 D4 C16"),
+            ("海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ", RAM_CORSAIR_CMK_32G_3600_REF),
         ]
         for target_keyword, ref_keyword in special_ram_ref_pairs:
             ref_price = None
@@ -3169,6 +3170,29 @@ def update_exist_ram_prices():
                     if old_hmde_price != hmde_32g_price:
                         cnt += 1
                         print(f"  ★ 最终同步：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 -> ￥{hmde_32g_price}")
+                    break
+
+        # ==================== 特殊处理（后置）：海盗船 复仇者CMK 32G 3600 = 金百达 银爵 32G 3600 参考价 +49 ====================
+        corsair_keyword = "海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ"
+        corsair_ref_price = None
+        for temp_line in lines:
+            if RAM_CORSAIR_CMK_32G_3600_REF in temp_line:
+                ref_price_match = re.search(r"p:(\d+)", temp_line)
+                if ref_price_match:
+                    corsair_ref_price = int(ref_price_match.group(1))
+                    break
+        if corsair_ref_price is None:
+            print(f"  ⚠ 最终同步跳过：未找到参考型号 {RAM_CORSAIR_CMK_32G_3600_REF}，{corsair_keyword} 保留原价")
+        else:
+            corsair_price = corsair_ref_price + RAM_CORSAIR_CMK_32G_3600_ADD
+            for idx, temp_line in enumerate(lines):
+                if corsair_keyword in temp_line and re.search(r"p:\d+", temp_line):
+                    old_corsair_match = re.search(r"p:(\d+)", temp_line)
+                    old_corsair_price = int(old_corsair_match.group(1)) if old_corsair_match else None
+                    lines[idx] = re.sub(r"p:\d+(?:\.\d+)?", f"p:{corsair_price}", temp_line)
+                    if old_corsair_price != corsair_price:
+                        cnt += 1
+                        print(f"  ★ 最终同步：{corsair_keyword} = {RAM_CORSAIR_CMK_32G_3600_REF}(￥{corsair_ref_price}) + {RAM_CORSAIR_CMK_32G_3600_ADD} -> ￥{corsair_price}")
                     break
 
         with open(HTML_FILE, "w", encoding="utf-8") as f:
