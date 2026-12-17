@@ -7677,48 +7677,8 @@
     const POWER_VGA_KEYS = Object.keys(powerConsumption.vga).sort((a, b) => b.length - a.length);
     const POWER_SSD_KEYS = Object.keys(powerConsumption.ssd).sort((a, b) => b.length - a.length);
 
-    // 显卡常用型号排序功能 - 在数据初始化后立即执行
+    // 显卡排序已在数据列表中直接维护，运行时不再调整顺序
     function sortPopularVgaModels() {
-        const vgaList = data.vga;
-        // 定义需要前置的热门型号
-        const popularModels = [
-            "七彩虹 RTX5050 8G 战斧 DUO 双扇",
-            "七彩虹 RTX5050 8G ULTRA W DUO 白色双扇",
-            "七彩虹 RTX5060 8G 战斧 DUO 双扇",
-            "七彩虹 RTX5060TI 8G 战斧 DUO 双扇",
-            "微星 RTX5060 VENTUS 2X 8G 万图师 双扇"
-        ];
-        
-        // 用于存储需要前置的型号
-        const modelsToMove = [];
-        
-        // 遍历热门型号，从原数组中移除并放入临时数组
-        popularModels.forEach(modelName => {
-            const index = vgaList.findIndex(item => item.n === modelName);
-            if (index !== -1) {
-                modelsToMove.push(vgaList.splice(index, 1)[0]);
-            }
-        });
-        
-        // 找到"双敏RTX5060ti 8G 暴雪白色"的位置
-        const referenceModelIndex = vgaList.findIndex(item => item.n === "双敏RTX5060ti 8G 暴雪白色");
-        
-        // 如果找到了参考模型，则将热门型号插入到其后面
-        if (referenceModelIndex !== -1) {
-            // 将需要前置的型号按顺序插入到参考模型之后
-            modelsToMove.reverse(); // 反转顺序以保持原始顺序
-            modelsToMove.forEach(model => {
-                vgaList.splice(referenceModelIndex + 1, 0, model);
-            });
-        } else {
-            // 如果没找到参考模型，则将热门型号放在数组开头
-            modelsToMove.reverse();
-            modelsToMove.forEach(model => {
-                vgaList.unshift(model);
-            });
-        }
-        
-        // 排序结果已在内存数据中，productData 无读取方，无需再次写入 localStorage
     }
 
     // 在页面加载时执行显卡型号排序
