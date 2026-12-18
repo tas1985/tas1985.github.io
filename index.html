@@ -3221,7 +3221,7 @@
             {n:"酷睿 U5 225 盒装 带核显 10核心10线程",p:1060},
             {n:"中文原盒 i7-14790F 20核28线程",p:1960},
             {n:"中文原盒 i5-14490F",p:765},
-            {n:"中文原盒 i5-12600KF",p:799},
+            {n:"中文原盒 i5-12600KF",p:788},
             {n:"中文原盒 i5-12490F",p:650},
             {n:"Ultra 5 245K 盒装 14核心14线程",p:1050},
             {n:"i5-13600KF 散 14核20线程",p:999},
@@ -8172,6 +8172,30 @@
         });
     }
 
+    // 修复截图报错：渐变背景元素宽高不足 1px 时（如 FPS/跑分进度条占比极低），
+    // html2canvas 生成的渐变 canvas 会被取整为 0 宽高，触发 createPattern 报错；截图克隆时改为纯色背景
+    function applyShotTinyGradientFallback(clonedDoc) {
+        try {
+            var win = clonedDoc.defaultView || window;
+            var nodes = clonedDoc.querySelectorAll('*');
+            for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                var rect = el.getBoundingClientRect();
+                var tinyW = rect.width > 0 && rect.width < 1.5;
+                var tinyH = rect.height > 0 && rect.height < 1.5;
+                if (!tinyW && !tinyH) continue;
+                var bgImg = '';
+                try { bgImg = win.getComputedStyle(el).backgroundImage || ''; } catch (e) { continue; }
+                if (bgImg.indexOf('gradient') === -1) continue;
+                var solid = '#2563EB';
+                if (bgImg.indexOf('7dd3fc') !== -1) solid = '#7dd3fc';
+                else if (bgImg.indexOf('BFDBFE') !== -1) solid = '#BFDBFE';
+                el.style.setProperty('background-image', 'none', 'important');
+                el.style.setProperty('background-color', solid, 'important');
+            }
+        } catch (e) {}
+    }
+
     function saveScreenshot() {
         // 检查html2canvas是否加载成功
         if (typeof html2canvas === 'undefined') {
@@ -8714,6 +8738,7 @@
                         }
                     `;
                     clonedDoc.head.appendChild(style);
+                    applyShotTinyGradientFallback(clonedDoc);
                     applyShotYenStyle(clonedDoc);
                 }
             }).then(canvas => {
@@ -9365,6 +9390,7 @@
                         }
                     `;
                     clonedDoc.head.appendChild(style);
+                    applyShotTinyGradientFallback(clonedDoc);
                     applyShotYenStyle(clonedDoc);
                 }
             }).then(canvas => {
