@@ -2126,7 +2126,7 @@ def update_gpu_prices():
 
         # 特殊处理：RTX3050 型号按磐镭黑鳞甲参考型号统一定价
         # 6G型号：按"磐镭 RTX3050 6GD6 BLACK 双风扇 黑鳞甲"价格+300（统一覆盖，含已源站匹配型号）
-        # 华硕 RTX3050 6G DUAL 雪豹 黑色：按磐镭6GD6黑鳞甲价格+350（覆盖通用 6G +300 规则）
+        # 华硕 RTX3050 6G DUAL 雪豹 黑色：按磐镭6GD6黑鳞甲价格+350后向上取整到10元（覆盖通用 6G +300 规则）
         # 8G型号：按"磐镭 RTX3050 8GD6 BLACK 双风扇 黑鳞甲"价格+350（仅未源站匹配型号）
         # 两个参考型号本身保持源站价格不动
         rtx3050_8g_ref_price = None
@@ -2159,6 +2159,19 @@ def update_gpu_prices():
                 # 参考型号本身不参与统价，保持源站价格
                 if model_name in ("磐镭 RTX3050 8GD6 BLACK 双风扇 黑鳞甲", "磐镭 RTX3050 6GD6 BLACK 双风扇 黑鳞甲"):
                     continue
+                # 华硕 RTX3050 6G DUAL 雪豹 黑色：按磐镭6GD6黑鳞甲报价+350后向上取整到10元
+                # （型号名中 "6G" 紧贴芯片名，extract_gpu_chip_key 会误识别为 RTX30506，需在建键前单独处理）
+                if model_name == "华硕 RTX3050 6G DUAL 雪豹 黑色":
+                    if rtx3050_6g_ref_price is not None:
+                        new_price = ((rtx3050_6g_ref_price + 350 + 9) // 10) * 10
+                        ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+350向上取整"
+                        if old_price != new_price:
+                            lines[i] = re.sub(r'p:\d+', f'p:{new_price}', line)
+                            rtx3050_6g_count += 1
+                            print(f"  ★ RTX3050 统价: {model_name[:40]}... ￥{old_price} -> ￥{new_price}（{ref_desc}）")
+                        else:
+                            print(f"  ≡ RTX3050 价格已正确: {model_name[:40]}... ￥{old_price}")
+                    continue
                 chip_key = extract_gpu_chip_key(model_name)
                 if not chip_key:
                     continue
@@ -2169,12 +2182,8 @@ def update_gpu_prices():
                 if re.search(r'(?<!\d)6G', model_name.strip()):
                     if rtx3050_6g_ref_price is None:
                         continue
-                    if model_name == "华硕 RTX3050 6G DUAL 雪豹 黑色":
-                        new_price = rtx3050_6g_ref_price + 350
-                        ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+350"
-                    else:
-                        new_price = rtx3050_6g_ref_price + 300
-                        ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+300"
+                    new_price = rtx3050_6g_ref_price + 300
+                    ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+300"
                     is_6g = True
                 else:
                     if i in source_matched_positions or rtx3050_8g_ref_price is None:

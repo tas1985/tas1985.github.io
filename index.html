@@ -4051,7 +4051,7 @@
             {n:"七彩虹 RTX5090D V2 16G Advanced OC 24G 银鲨",p:29600},
             {n:"七彩虹 RTX5090D V2 Advanced OC 24GB",p:30550},
             {n:"七彩虹 RTX5090D Advanced银鲨OC 24GB",p:30550},
-            {n:"华硕 RTX3050 6G DUAL 雪豹 黑色",p:1599},
+            {n:"华硕 RTX3050 6G DUAL 雪豹 黑色",p:1950},
             {n:"七彩虹 RTX3050 8G 战斧DUO 双扇",p:2150},
             {n:"七彩虹RTX3060 战斧DUO 12GB V5",p:2700},
             {n:"七彩虹 RTX3060 12G工包 2年",p:2899},
@@ -11166,7 +11166,7 @@
                     if(eq(it.n,"磐镭 RTX3050 6GD6 BLACK 双风扇 黑鳞甲")) return;
                     const nn = it.n.replace(/\s+/g,"").toUpperCase();
                     if(!nn.includes("RTX3050")) return;
-                    if(eq(it.n,"华硕 RTX3050 6G DUAL 雪豹 黑色")) push("vga", it.n, price6+350, "华硕3050雪豹=磐镭6GD6+350");
+                    if(eq(it.n,"华硕 RTX3050 6G DUAL 雪豹 黑色")) push("vga", it.n, Math.ceil((price6+350)/10)*10, "华硕3050雪豹=磐镭6GD6+350向上取整");
                     else if(/(^|[^\d])6G/.test(it.n)) push("vga", it.n, price6+300, "3050 6G统价=磐镭6GD6+300");
                     else push("vga", it.n, price8+350, "3050统价=磐镭黑鳞甲+350");
                 });
