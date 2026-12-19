@@ -4297,7 +4297,7 @@
             {n:"华硕 RTX5060 O8G DUAL 雪豹 黑色",p:3699},
             {n:"华硕 RTX5060 O8G ATS 巨齿鲨 三扇",p:3699},
             {n:"华硕 RTX4070S 12G DUAL 雪豹 黑色 双扇",p:4500},
-            {n:"华硕 RTX3050 6G DUAL 雪豹 黑色",p:1599},
+            {n:"华硕 RTX3050 6G DUAL 雪豹 黑色",p:2349},
             {n:"华硕 PRIME RX9070XT O16G 大师",p:6550},
             {n:"映众 RTX5060 8G 超级冰龙 三风扇",p:3450},
             {n:"Intel UHD 核显",p:0},
@@ -11166,7 +11166,8 @@
                     if(eq(it.n,"磐镭 RTX3050 6GD6 BLACK 双风扇 黑鳞甲")) return;
                     const nn = it.n.replace(/\s+/g,"").toUpperCase();
                     if(!nn.includes("RTX3050")) return;
-                    if(/(^|[^\d])6G/.test(it.n)) push("vga", it.n, price6+300, "3050 6G统价=磐镭6GD6+300");
+                    if(eq(it.n,"华硕 RTX3050 6G DUAL 雪豹 黑色")) push("vga", it.n, price6+300+450, "华硕3050雪豹=磐镭6GD6+300+450");
+                    else if(/(^|[^\d])6G/.test(it.n)) push("vga", it.n, price6+300, "3050 6G统价=磐镭6GD6+300");
                     else push("vga", it.n, price8+350, "3050统价=磐镭黑鳞甲+350");
                 });
             }

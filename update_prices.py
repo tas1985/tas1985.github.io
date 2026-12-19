@@ -2126,6 +2126,7 @@ def update_gpu_prices():
 
         # 特殊处理：RTX3050 型号按磐镭黑鳞甲参考型号统一定价
         # 6G型号：按"磐镭 RTX3050 6GD6 BLACK 双风扇 黑鳞甲"价格+300（统一覆盖，含已源站匹配型号）
+        # 华硕 RTX3050 6G DUAL 雪豹 黑色：在上述 6G 统价基础上再+450（即磐镭6GD6+300+450）
         # 8G型号：按"磐镭 RTX3050 8GD6 BLACK 双风扇 黑鳞甲"价格+350（仅未源站匹配型号）
         # 两个参考型号本身保持源站价格不动
         rtx3050_8g_ref_price = None
@@ -2168,8 +2169,12 @@ def update_gpu_prices():
                 if re.search(r'(?<!\d)6G', model_name.strip()):
                     if rtx3050_6g_ref_price is None:
                         continue
-                    new_price = rtx3050_6g_ref_price + 300
-                    ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+300"
+                    if model_name == "华硕 RTX3050 6G DUAL 雪豹 黑色":
+                        new_price = rtx3050_6g_ref_price + 300 + 450
+                        ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+300+450"
+                    else:
+                        new_price = rtx3050_6g_ref_price + 300
+                        ref_desc = f"磐镭6GD6黑鳞甲 ￥{rtx3050_6g_ref_price}+300"
                     is_6g = True
                 else:
                     if i in source_matched_positions or rtx3050_8g_ref_price is None:
