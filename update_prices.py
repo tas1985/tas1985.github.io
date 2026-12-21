@@ -2423,6 +2423,31 @@ def update_gpu_prices():
                     print(f"  ★ 手动固定价: {model_name[:40]}... ￥{old_price} -> ￥{target}")
         print(f"✅ 手动固定价更新完成：{manual_count} 个型号")
 
+        # 手动改价保底（2026-12-21）：源站更新后若价格低于以下手动价，不采用低价，保持保底价
+        GPU_PRICE_FLOORS = {
+            "讯景RX7650 GRE 8G 黑狼 双风扇": 2380,
+            "蓝宝石 RX7650GRE 8G 白金双扇 黑色": 2770,
+            "蓝宝石 RX9070GRE 12G 脉动双扇 黑色": 4950,
+            "蓝宝石 RX9070XT 16G 脉动 黑色三扇": 7040,
+        }
+        floor_count = 0
+        for i in range(start_idx + 1, end_idx):
+            line = lines[i]
+            if '{n:"' not in line or '",p:' not in line:
+                continue
+            m = re.search(r'{n:"([^"]+)",p:(\d+)}', line)
+            if not m:
+                continue
+            model_name = m.group(1)
+            floor = GPU_PRICE_FLOORS.get(model_name)
+            if floor is not None:
+                old_price = int(m.group(2))
+                if old_price < floor:
+                    lines[i] = re.sub(r'p:\d+', f'p:{floor}', line)
+                    floor_count += 1
+                    print(f"  ★ 手动保底价: {model_name[:40]}... ￥{old_price} -> ￥{floor}")
+        print(f"✅ 手动保底价检查完成：{floor_count} 个型号")
+
         # 写入文件
         with open(HTML_FILE, "w", encoding="utf-8") as f:
             f.writelines(lines)
