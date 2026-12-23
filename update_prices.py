@@ -97,6 +97,7 @@ RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
 RAM_CORSAIR_CMK_32G_3600_ADD = 49  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源站金百达银爵32G 3600参考价 +49
 RAM_CORSAIR_CMK_32G_3600_REF = "金百达 银爵 32G 16x2 3600 D4 C18"
 RAM_64G_3200_REF_ADD = 299  # 指定三款64G内存：金百达银爵32G 3600参考价 ×2 +299
+RAM_ASC_HMDE_16G_ADD = 30  # 阿斯加特 16G-D5-6000-Mr-C38 海姆达尔：源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 +30
 
 def ram_ref_sync_extra(target_keyword):
     """参考价同步时的额外加价：光威 +99；海盗船 +49；其他 0"""
@@ -2696,6 +2697,31 @@ def update_ram_prices_new():
                         print(f"  ★ 特殊更新：{target_keyword} = {ref_keyword}(￥{ref_price}) -> ￥{synced_price}")
                     break
 
+        # ==================== 特殊处理（后置）：阿斯加特 16G-D5-6000-Mr-C38 海姆达尔 = 源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 +30 ====================
+        hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
+        lexar_thor2_price = None
+        for source_name, source_price in ram_dict.items():
+            if "雷克沙" in source_name and "雷神II" in source_name and "16G" in source_name and "6000" in source_name and "C38" in source_name:
+                lexar_thor2_price = int(float(source_price))
+                print(f"  ✓ 收集源站参考价: {source_name} = ￥{lexar_thor2_price}")
+                break
+        if lexar_thor2_price is None:
+            print(f"  ⚠️ 特殊更新跳过：源网站未找到雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲，{hmde_16g_keyword} 保留原价")
+        else:
+            hmde_16g_price = lexar_thor2_price + RAM_ASC_HMDE_16G_ADD
+            for ref_pos in range(start_idx, end_idx + 1):
+                if hmde_16g_keyword in lines[ref_pos]:
+                    old_target_match = re.search(r'p:(\d+)', lines[ref_pos])
+                    old_target_price = int(old_target_match.group(1)) if old_target_match else None
+                    lines[ref_pos] = re.sub(r'p:\d+', f'p:{hmde_16g_price}', lines[ref_pos])
+                    if old_target_price == hmde_16g_price:
+                        same_count += 1
+                        print(f"  ≡ 特殊价格不变：{hmde_16g_keyword} = 雷克沙 雷神II(￥{lexar_thor2_price}) + {RAM_ASC_HMDE_16G_ADD} ￥{hmde_16g_price}")
+                    else:
+                        update_count += 1
+                        print(f"  ★ 特殊更新：{hmde_16g_keyword} = 雷克沙 雷神II(￥{lexar_thor2_price}) + {RAM_ASC_HMDE_16G_ADD} -> ￥{hmde_16g_price}")
+                    break
+
         # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 + 50 ====================
         # 16G 参考行在数组中位于 32G 目标行之前，主循环已更新其价格，这里读取最终值同步
         hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
@@ -3185,6 +3211,29 @@ def update_exist_ram_prices():
                     if old_gw_price != synced_price:
                         cnt += 1
                         print(f"  ★ 最终同步：{gw_keyword} = {ref_keyword}(￥{ref_price}) + {synced_price - ref_price} -> ￥{synced_price}")
+                    break
+
+        # ==================== 特殊处理（后置）：阿斯加特 16G-D5-6000-Mr-C38 海姆达尔 = 源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 +30 ====================
+        hmde_16g_keyword_final = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
+        lexar_thor2_price = None
+        for ram_item in ram_list:
+            item_name = ram_item['name']
+            if "雷克沙" in item_name and "雷神II" in item_name and "16G" in item_name and "6000" in item_name and "C38" in item_name:
+                lexar_thor2_price = int(float(ram_item['price']))
+                print(f"  ✓ 收集源站参考价: {item_name} = ￥{lexar_thor2_price}")
+                break
+        if lexar_thor2_price is None:
+            print(f"  ⚠ 最终同步跳过：源网站未找到雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲，{hmde_16g_keyword_final} 保留原价")
+        else:
+            hmde_16g_price = lexar_thor2_price + RAM_ASC_HMDE_16G_ADD
+            for idx, temp_line in enumerate(lines):
+                if hmde_16g_keyword_final in temp_line and re.search(r'p:\d+', temp_line):
+                    old_hmde16_match = re.search(r'p:(\d+)', temp_line)
+                    old_hmde16_price = int(old_hmde16_match.group(1)) if old_hmde16_match else None
+                    lines[idx] = re.sub(r"p:\d+(?:\.\d+)?", f"p:{hmde_16g_price}", temp_line)
+                    if old_hmde16_price != hmde_16g_price:
+                        cnt += 1
+                        print(f"  ★ 最终同步：{hmde_16g_keyword_final} = 雷克沙 雷神II(￥{lexar_thor2_price}) + {RAM_ASC_HMDE_16G_ADD} -> ￥{hmde_16g_price}")
                     break
 
         # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 + 50 ====================
