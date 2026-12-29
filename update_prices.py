@@ -164,6 +164,7 @@ POWER_EXTRA_MODELS = {
     "微星 MEG Ai1300TS PCIE5 钛金全模组 1300W": 2099,
     "微星 MEG Ai1600TS PCIE5 钛金全模组 1600W": 2699,
     "微星 MEG Ai1600T PCIE5 钛金全模组 1600W": 3599,
+    "海韵 Focus GX-850 V4 White 白": 799,
 }
 # 新增散热器配置
 COOLER_TARGET_LINE = '{n:"创氪星系展域SE 360 ARGB 白色 6.5寸裸眼3D屏幕",p:1549},'
