@@ -93,6 +93,7 @@ RAM_EXCLUDE_LIST = ["科摩思", "现代", "梵想"]
 RAM_CORSAIR_CMK_32G_3600_ADD = 49  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源站金百达银爵32G 3600参考价 +49
 RAM_CORSAIR_CMK_32G_3600_REF = "金百达 银爵 32G 16x2 3600 D4 C18"
 RAM_64G_3200_REF_ADD = 299  # 金泰克 64G：金百达银爵32G 3600参考价 ×2 +299（阿斯加特/光威64G仅按参考价 ×2，不加价）
+RAM_ASC_WUSHUANG_II_32G_6000_C28_ADD = 450  # 阿斯加特 女武神II代 32G 16*2 6000 D5 C28 ADIE 黑/白：源站更新价 +450
 
 def ram_ref_sync_extra(target_keyword):
     """参考价同步时的额外加价：海盗船 +49；其他 0"""
@@ -101,7 +102,12 @@ def ram_ref_sync_extra(target_keyword):
     return 0
 
 def ram_price_adjust(name, price):
-    """内存价格调整：阿斯加特、光威不再额外加价，按源站价格更新"""
+    """内存价格调整：阿斯加特、光威默认不额外加价；指定型号按规则加价"""
+    upper_name = name.upper()
+    if ("阿斯加特" in name and "女武神" in name and "32G" in upper_name
+            and "6000" in name and "C28" in upper_name and "ADIE" in upper_name
+            and ("16*2" in name or "16X2" in upper_name)):
+        return price + RAM_ASC_WUSHUANG_II_32G_6000_C28_ADD
     return price
 
 def mb_price_adjust(name, price):
