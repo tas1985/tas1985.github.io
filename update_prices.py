@@ -1721,6 +1721,8 @@ def update_gpu_prices():
         
         # 将列表转换为字典，方便查找
         gpu_dict = {gpu["name"]: gpu["price"] for gpu in gpu_list}
+        # 源网站直接收录的型号（去空格大写比较）：这些型号保持源站价格，不参与其他型号参考统价
+        source_exact_compact_names = {re.sub(r'\s+', '', n).upper() for n in gpu_dict}
         print(f"✅ 成功爬取 {len(gpu_dict)} 个显卡型号")
         
         # 读取HTML文件
@@ -2137,6 +2139,9 @@ def update_gpu_prices():
                 # 参考型号本身不参与统价，保持源站价格
                 if model_name in ("磐镭 RTX3050 8GD6 BLACK 双风扇 黑鳞甲", "磐镭 RTX3050 6GD6 BLACK 双风扇 黑鳞甲"):
                     continue
+                # 源网站收录的型号优先按源站价格，不参与磐镭参考统价
+                if re.sub(r'\s+', '', model_name).upper() in source_exact_compact_names:
+                    continue
                 # 华硕 RTX3050 6G DUAL 雪豹 黑色：按磐镭6GD6黑鳞甲报价+350后向上取整到10元
                 # （型号名中 "6G" 紧贴芯片名，extract_gpu_chip_key 会误识别为 RTX30506，需在建键前单独处理）
                 if model_name == "华硕 RTX3050 6G DUAL 雪豹 黑色":
@@ -2223,8 +2228,8 @@ def update_gpu_prices():
         else:
             print("⚠️ 未找到技嘉 RTX5050 WF2 8G 风魔 参考型号，RTX5050价格未更新")
 
-        # 特殊处理：所有RTX5060 8G型号价格统一按"七彩虹 RTX5060 8G 战斧 DUO 双扇"价格+249更新
-        # 参考型号本身保持源站价格不动；所有型号（含已源站匹配的）统一覆盖
+        # 特殊处理：源网站未收录的 RTX5060 8G 型号统一按"七彩虹 RTX5060 8G 战斧 DUO 双扇"价格+249更新
+        # 源网站已收录的型号保持源站价格，不参与本统价规则
         rtx5060_8g_ref_price2 = None
         for ref_line in lines[start_idx:end_idx]:
             ref_match = re.search(r'{n:"([^"]+)",p:(\d+)}', ref_line)
@@ -2248,6 +2253,9 @@ def update_gpu_prices():
                     continue
                 model_name = model_match.group(1)
                 old_price = int(model_match.group(2))
+                # 源网站收录的型号优先按源站价格，不参与战斧统价
+                if re.sub(r'\s+', '', model_name).upper() in source_exact_compact_names:
+                    continue
                 # 参考型号本身不参与统价，保持源站价格
                 if model_name == "七彩虹 RTX5060 8G 战斧 DUO 双扇":
                     continue
