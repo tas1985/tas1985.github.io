@@ -90,45 +90,18 @@ RAM_EXIST_START = '{n:"金百达 银爵 16G 8x2 3200'
 RAM_EXIST_END = '{n:"宏碁掠夺者 96G(48G×2)套 DDR5 6000凌霜",'
 RAM_INSERT_TARGET = '{n:"三星 DDR3 16G（拆机内存到手30天质保）",p:249},'
 RAM_EXCLUDE_LIST = ["科摩思", "现代", "梵想"]
-RAM_ASC_TECH_ADD = 0
-RAM_ASC_TUF_ADD = 50  # 阿斯加特 TUF联名：源网站价 +50（2026-12-02 起，原 -50/-100 降价规则取消）
-RAM_ASC_TUF_32G_3200_ADD = 90  # 阿斯加特 TUF联名 32G 3200：源网站价 +90
-RAM_GLOWAY_ADD = 99  # 光威内存：在当前更新逻辑结果上再 +99
 RAM_CORSAIR_CMK_32G_3600_ADD = 49  # 海盗船 复仇者CMK 32G（16GX2）-D4-3600HZ：源站金百达银爵32G 3600参考价 +49
 RAM_CORSAIR_CMK_32G_3600_REF = "金百达 银爵 32G 16x2 3600 D4 C18"
-RAM_64G_3200_REF_ADD = 299  # 指定三款64G内存：金百达银爵32G 3600参考价 ×2 +299
-RAM_ASC_HMDE_16G_ADD = 30  # 阿斯加特 16G-D5-6000-Mr-C38 海姆达尔：源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 +30
+RAM_64G_3200_REF_ADD = 299  # 金泰克 64G：金百达银爵32G 3600参考价 ×2 +299（阿斯加特/光威64G仅按参考价 ×2，不加价）
 
 def ram_ref_sync_extra(target_keyword):
-    """参考价同步时的额外加价：光威 +99；海盗船 +49；其他 0"""
-    if "光威" in target_keyword:
-        return RAM_GLOWAY_ADD
+    """参考价同步时的额外加价：海盗船 +49；其他 0"""
     if "海盗船" in target_keyword:
         return RAM_CORSAIR_CMK_32G_3600_ADD
     return 0
 
 def ram_price_adjust(name, price):
-    """阿斯加特内存价格调整：
-    - TUF联名：源网站价 +RAM_ASC_TUF_ADD（+50）；TUF联名 32G 3200：+RAM_ASC_TUF_32G_3200_ADD（+90）
-    - 女武神 I代 +100；女武神 II代 +200
-    - 普通阿斯加特 +RAM_ASC_TECH_ADD
-    - 光威内存 +RAM_GLOWAY_ADD
-    - 其他不变"""
-    if "光威" in name:
-        return price + RAM_GLOWAY_ADD
-    if "阿斯加特" in name and "女武神" in name:
-        # 女武神 II代（检测"女武神"后紧跟/附近有"II"）+200；非 II代 +100
-        import re as _re
-        if _re.search(r"女武神[\s_]?II", name):
-            return price + 200
-        return price + 100
-    if "阿斯加特" in name and "TUF" in name.upper():
-        n = name.upper()
-        if "32G" in n and "3200" in n:
-            return price + RAM_ASC_TUF_32G_3200_ADD
-        return price + RAM_ASC_TUF_ADD
-    if "阿斯加特" in name:
-        return price + RAM_ASC_TECH_ADD
+    """内存价格调整：阿斯加特、光威不再额外加价，按源站价格更新"""
     return price
 
 def mb_price_adjust(name, price):
@@ -2683,7 +2656,7 @@ def update_ram_prices_new():
             if ref_price is None:
                 print(f"  ⚠️ 特殊更新跳过：未找到参考型号 {ref_keyword}，{target_keyword} 保留原价")
                 continue
-            # 光威内存 +99；TUF联名 32G 3200 黑甲 +99
+            # 海盗船 +49；其余按参考价同价（阿斯加特/光威不再额外加价）
             synced_price = ref_price + ram_ref_sync_extra(target_keyword)
             for ref_pos in range(start_idx, end_idx + 1):
                 if target_keyword in lines[ref_pos]:
@@ -2698,7 +2671,7 @@ def update_ram_prices_new():
                         print(f"  ★ 特殊更新：{target_keyword} = {ref_keyword}(￥{ref_price}) -> ￥{synced_price}")
                     break
 
-        # ==================== 特殊处理（后置）：阿斯加特 16G-D5-6000-Mr-C38 海姆达尔 = 源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 +30 ====================
+        # ==================== 特殊处理（后置）：阿斯加特 16G-D5-6000-Mr-C38 海姆达尔 = 源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 ====================
         hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
         lexar_thor2_price = None
         for source_name, source_price in ram_dict.items():
@@ -2709,7 +2682,7 @@ def update_ram_prices_new():
         if lexar_thor2_price is None:
             print(f"  ⚠️ 特殊更新跳过：源网站未找到雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲，{hmde_16g_keyword} 保留原价")
         else:
-            hmde_16g_price = lexar_thor2_price + RAM_ASC_HMDE_16G_ADD
+            hmde_16g_price = lexar_thor2_price
             for ref_pos in range(start_idx, end_idx + 1):
                 if hmde_16g_keyword in lines[ref_pos]:
                     old_target_match = re.search(r'p:(\d+)', lines[ref_pos])
@@ -2717,13 +2690,13 @@ def update_ram_prices_new():
                     lines[ref_pos] = re.sub(r'p:\d+', f'p:{hmde_16g_price}', lines[ref_pos])
                     if old_target_price == hmde_16g_price:
                         same_count += 1
-                        print(f"  ≡ 特殊价格不变：{hmde_16g_keyword} = 雷克沙 雷神II(￥{lexar_thor2_price}) + {RAM_ASC_HMDE_16G_ADD} ￥{hmde_16g_price}")
+                        print(f"  ≡ 特殊价格不变：{hmde_16g_keyword} = 雷克沙 雷神II(￥{lexar_thor2_price}) ￥{hmde_16g_price}")
                     else:
                         update_count += 1
-                        print(f"  ★ 特殊更新：{hmde_16g_keyword} = 雷克沙 雷神II(￥{lexar_thor2_price}) + {RAM_ASC_HMDE_16G_ADD} -> ￥{hmde_16g_price}")
+                        print(f"  ★ 特殊更新：{hmde_16g_keyword} = 雷克沙 雷神II(￥{lexar_thor2_price}) -> ￥{hmde_16g_price}")
                     break
 
-        # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 + 50 ====================
+        # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 ====================
         # 16G 参考行在数组中位于 32G 目标行之前，主循环已更新其价格，这里读取最终值同步
         hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
         hmde_32g_keyword = "阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔"
@@ -2737,7 +2710,7 @@ def update_ram_prices_new():
         if hmde_16g_price is None:
             print(f"  ⚠️ 特殊更新跳过：未找到参考型号 {hmde_16g_keyword}，{hmde_32g_keyword} 保留原价")
         else:
-            hmde_32g_price = hmde_16g_price * 2 + 50
+            hmde_32g_price = hmde_16g_price * 2
             for ref_pos in range(start_idx, end_idx + 1):
                 if hmde_32g_keyword in lines[ref_pos]:
                     old_target_match = re.search(r'p:(\d+)', lines[ref_pos])
@@ -2745,10 +2718,10 @@ def update_ram_prices_new():
                     lines[ref_pos] = re.sub(r'p:\d+', f'p:{hmde_32g_price}', lines[ref_pos])
                     if old_target_price == hmde_32g_price:
                         same_count += 1
-                        print(f"  ≡ 特殊价格不变：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 ￥{hmde_32g_price}")
+                        print(f"  ≡ 特殊价格不变：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2 ￥{hmde_32g_price}")
                     else:
                         update_count += 1
-                        print(f"  ★ 特殊更新：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 -> ￥{hmde_32g_price}")
+                        print(f"  ★ 特殊更新：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2 -> ￥{hmde_32g_price}")
                     break
 
         # 自动追加新的内存型号
@@ -2919,13 +2892,15 @@ def update_exist_ram_prices():
                     special_handled = True
                 continue
 
-            # 特殊处理：指定三款64G内存 = 金百达银爵32G 3600参考价 ×2 +299
+            # 特殊处理：指定64G内存 = 金百达银爵32G 3600参考价 ×2（仅金泰克额外 +299，阿斯加特/光威不再加价）
             if ram_name.strip() in (
                 "金泰克-D4-文曲星-64G（32GX2）-3200",
                 "阿斯加特 DDR4 64G（32X2）3200",
                 "光威 天策 64G（32*2）3200 白色",
             ):
-                print(f"  🔍 查找: {ram_name} = 金百达银爵32G 3600 × 2 + {RAM_64G_3200_REF_ADD}")
+                extra_add = RAM_64G_3200_REF_ADD if "金泰克" in ram_name else 0
+                extra_desc = f" + {extra_add}" if extra_add else ""
+                print(f"  🔍 查找: {ram_name} = 金百达银爵32G 3600 × 2{extra_desc}")
 
                 # 强制从HTML文件中查找金百达银爵的价格作为参考
                 ref_price = 0
@@ -2939,9 +2914,9 @@ def update_exist_ram_prices():
                             break
 
                 if ref_price > 0:
-                    final_price = ref_price * 2 + RAM_64G_3200_REF_ADD
+                    final_price = ref_price * 2 + extra_add
                     special_handled = True
-                    print(f"  ★ 匹配成功: {ram_name} -> 金百达银爵32G 3600 × 2 + {RAM_64G_3200_REF_ADD} = {int(final_price)}")
+                    print(f"  ★ 匹配成功: {ram_name} -> 金百达银爵32G 3600 × 2{extra_desc} = {int(final_price)}")
                 else:
                     print(f"  ⚠ 金百达 银爵 32G 16x2 3600 D4 C18 价格未获取到，跳过更新")
                     special_handled = True
@@ -2961,9 +2936,9 @@ def update_exist_ram_prices():
                             break
                 
                 if ref_price > 0:
-                    final_price = ref_price + RAM_GLOWAY_ADD
+                    final_price = ref_price
                     special_handled = True
-                    print(f"  ★ 匹配成功: {ram_name} -> 金百达 银爵 16G 8x2 3200 D4 C16 + {RAM_GLOWAY_ADD} = {int(final_price)}")
+                    print(f"  ★ 匹配成功: {ram_name} -> 金百达 银爵 16G 8x2 3200 D4 C16 = {int(final_price)}")
                 else:
                     print(f"  ⚠ 金百达 银爵 16G 8x2 3200 D4 C16 价格未获取到，跳过更新")
                     special_handled = True
@@ -2983,9 +2958,9 @@ def update_exist_ram_prices():
                             break
                 
                 if ref_price > 0:
-                    final_price = ref_price + RAM_GLOWAY_ADD
+                    final_price = ref_price
                     special_handled = True
-                    print(f"  ★ 匹配成功: {ram_name} -> 金百达 银爵 32G 16x2 3200 D4 C16 + {RAM_GLOWAY_ADD} = {int(final_price)}")
+                    print(f"  ★ 匹配成功: {ram_name} -> 金百达 银爵 32G 16x2 3200 D4 C16 = {int(final_price)}")
                 else:
                     print(f"  ⚠ 金百达 银爵 32G 16x2 3200 D4 C16 价格未获取到，跳过更新")
                     special_handled = True
@@ -3163,9 +3138,7 @@ def update_exist_ram_prices():
                     base_price = float(matched_price)
                     final_price = base_price
 
-                    if "阿斯加特_女武神 32G 3600(16*2)套装灯条" in ram_name:
-                        final_price = base_price + 150
-                    elif "金百达_银爵 32G 3200(16*2)套装" in ram_name:
+                    if "金百达_银爵 32G 3200(16*2)套装" in ram_name:
                         jbd_32g_3200_final = base_price
                     elif "金百达 银爵 32G 16x2 3600 D4 C18" in ram_name:
                         jbd_32g_3600_c18_final = base_price  # 保存金百达_银爵 32G 3600海力士c18的价格
@@ -3202,7 +3175,7 @@ def update_exist_ram_prices():
             if ref_price is None:
                 print(f"  ⚠ 最终同步跳过：未找到参考型号 {ref_keyword}，{gw_keyword} 保留原价")
                 continue
-            # 光威内存 +99；TUF联名 32G 3200 黑甲 +99
+            # 海盗船 +49；其余按参考价同价（阿斯加特/光威不再额外加价）
             synced_price = ref_price + ram_ref_sync_extra(gw_keyword)
             for idx, temp_line in enumerate(lines):
                 if gw_keyword in temp_line and re.search(r'p:\d+', temp_line):
@@ -3214,7 +3187,7 @@ def update_exist_ram_prices():
                         print(f"  ★ 最终同步：{gw_keyword} = {ref_keyword}(￥{ref_price}) + {synced_price - ref_price} -> ￥{synced_price}")
                     break
 
-        # ==================== 特殊处理（后置）：阿斯加特 16G-D5-6000-Mr-C38 海姆达尔 = 源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 +30 ====================
+        # ==================== 特殊处理（后置）：阿斯加特 16G-D5-6000-Mr-C38 海姆达尔 = 源网站雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲价格 ====================
         hmde_16g_keyword_final = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
         lexar_thor2_price = None
         for ram_item in ram_list:
@@ -3226,7 +3199,7 @@ def update_exist_ram_prices():
         if lexar_thor2_price is None:
             print(f"  ⚠ 最终同步跳过：源网站未找到雷克沙 雷神II 16G 8*2 6000D5 C38 黑色马甲，{hmde_16g_keyword_final} 保留原价")
         else:
-            hmde_16g_price = lexar_thor2_price + RAM_ASC_HMDE_16G_ADD
+            hmde_16g_price = lexar_thor2_price
             for idx, temp_line in enumerate(lines):
                 if hmde_16g_keyword_final in temp_line and re.search(r'p:\d+', temp_line):
                     old_hmde16_match = re.search(r'p:(\d+)', temp_line)
@@ -3234,10 +3207,10 @@ def update_exist_ram_prices():
                     lines[idx] = re.sub(r"p:\d+(?:\.\d+)?", f"p:{hmde_16g_price}", temp_line)
                     if old_hmde16_price != hmde_16g_price:
                         cnt += 1
-                        print(f"  ★ 最终同步：{hmde_16g_keyword_final} = 雷克沙 雷神II(￥{lexar_thor2_price}) + {RAM_ASC_HMDE_16G_ADD} -> ￥{hmde_16g_price}")
+                        print(f"  ★ 最终同步：{hmde_16g_keyword_final} = 雷克沙 雷神II(￥{lexar_thor2_price}) -> ￥{hmde_16g_price}")
                     break
 
-        # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 + 50 ====================
+        # ==================== 特殊处理（后置）：阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔 = 16G 同款 ×2 ====================
         # 主循环会把 16G 参考行与 32G 目标行都按爬取价重算，写盘前再按最终 16G 价格同步一次，确保规则不被覆盖
         hmde_16g_keyword = "阿斯加特 16G-D5-6000-Mr-C38 海姆达尔"
         hmde_32g_keyword = "阿斯加特 32G（16GX2）-D5-6000-Mr-C38 海姆达尔"
@@ -3251,7 +3224,7 @@ def update_exist_ram_prices():
         if hmde_16g_price is None:
             print(f"  ⚠ 最终同步跳过：未找到参考型号 {hmde_16g_keyword}，{hmde_32g_keyword} 保留原价")
         else:
-            hmde_32g_price = hmde_16g_price * 2 + 50
+            hmde_32g_price = hmde_16g_price * 2
             for idx, temp_line in enumerate(lines):
                 if hmde_32g_keyword in temp_line and re.search(r'p:\d+', temp_line):
                     old_hmde_match = re.search(r'p:(\d+)', temp_line)
@@ -3259,7 +3232,7 @@ def update_exist_ram_prices():
                     lines[idx] = re.sub(r"p:\d+(?:\.\d+)?", f"p:{hmde_32g_price}", temp_line)
                     if old_hmde_price != hmde_32g_price:
                         cnt += 1
-                        print(f"  ★ 最终同步：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2+50 -> ￥{hmde_32g_price}")
+                        print(f"  ★ 最终同步：{hmde_32g_keyword} = 16G(￥{hmde_16g_price})×2 -> ￥{hmde_32g_price}")
                     break
 
         # ==================== 特殊处理（后置）：海盗船 复仇者CMK 32G 3600 = 金百达 银爵 32G 3600 参考价 +49 ====================
@@ -3822,10 +3795,6 @@ def fetch_all_ram_from_source():
                         if any(w in name for w in RAM_EXCLUDE_LIST):
                             continue
                         
-                        # 阿斯加特品牌价格增加
-                        if "阿斯加特" in name:
-                            price += RAM_ASC_TECH_ADD
-                        
                         ram_dict[name] = price
         
         # 方法2：如果列表提取失败，尝试旧方法（查找产品名称标签）
@@ -3861,10 +3830,6 @@ def fetch_all_ram_from_source():
                         else:
                             continue
                     
-                    # 阿斯加特品牌价格增加
-                    if "阿斯加特" in name:
-                        price += RAM_ASC_TECH_ADD
-                    
                     ram_dict[name] = price
         
         # 方法3：如果以上方法都失败，尝试使用正则从文本中提取
@@ -3876,8 +3841,6 @@ def fetch_all_ram_from_source():
                         continue
                     try:
                         price_val = int(float(price))
-                        if "阿斯加特" in name:
-                            price_val += RAM_ASC_TECH_ADD
                         ram_dict[name.strip()] = price_val
                     except:
                         pass
@@ -4030,8 +3993,8 @@ def update_ram_accurate():
                             temp_pos += 1
                         
                         if ref_price_from_html > 0:
-                            new_price = str(ref_price_from_html * 2 + RAM_GLOWAY_ADD)
-                            print(f"  ★ 特殊更新：光威 天策 64G 白色 = 金百达_银爵(￥{ref_price_from_html}) × 2 + {RAM_GLOWAY_ADD} = ￥{new_price}")
+                            new_price = str(ref_price_from_html * 2)
+                            print(f"  ★ 特殊更新：光威 天策 64G 白色 = 金百达_银爵(￥{ref_price_from_html}) × 2 = ￥{new_price}")
                         else:
                             print(f"  ⚠️ 光威 天策 64G 白色 缺少参考价格，跳过更新")
                     # 特殊处理：光威 天策 16G（8*2）3200 白色 = 金百达 银爵 16G 8x2 3200 D4 C16
@@ -4052,8 +4015,8 @@ def update_ram_accurate():
                             temp_pos += 1
 
                         if ref_price_from_html > 0:
-                            new_price = str(ref_price_from_html + RAM_GLOWAY_ADD)
-                            print(f"  ★ 特殊更新：光威 天策 16G 白色 = 金百达 银爵(￥{ref_price_from_html}) + {RAM_GLOWAY_ADD} = ￥{new_price}")
+                            new_price = str(ref_price_from_html)
+                            print(f"  ★ 特殊更新：光威 天策 16G 白色 = 金百达 银爵(￥{ref_price_from_html}) = ￥{new_price}")
                         else:
                             print(f"  ⚠️ 光威 天策 16G 白色 缺少参考价格，跳过更新")
                     # 特殊处理：光威 天策 32G（16*2）3200 白色 = 金百达 银爵 32G 16x2 3200 D4 C16
@@ -4074,8 +4037,8 @@ def update_ram_accurate():
                             temp_pos += 1
 
                         if ref_price_from_html > 0:
-                            new_price = str(ref_price_from_html + RAM_GLOWAY_ADD)
-                            print(f"  ★ 特殊更新：光威 天策 32G 白色 = 金百达 银爵(￥{ref_price_from_html}) + {RAM_GLOWAY_ADD} = ￥{new_price}")
+                            new_price = str(ref_price_from_html)
+                            print(f"  ★ 特殊更新：光威 天策 32G 白色 = 金百达 银爵(￥{ref_price_from_html}) = ￥{new_price}")
                         else:
                             print(f"  ⚠️ 光威 天策 32G 白色 缺少参考价格，跳过更新")
                     # 特殊处理：阿斯加特 弗雷 16G 8*2 3200 黑甲 = 金百达 银爵 16G 8x2 3200 D4 C16
