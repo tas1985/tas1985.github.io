@@ -2254,6 +2254,9 @@ def update_gpu_prices():
                 # 华硕 PRIME 5060 8G 固定为战斧DUO+600（见下方规则），不参与 +249 统价
                 if model_name == "华硕 PRIME RTX5060 8G 大师三风扇黑色":
                     continue
+                # 七彩虹 ULTRA W DUO 白色双扇保持源站价格，不参与 +249 统价
+                if model_name == "七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇":
+                    continue
                 chip_key = extract_gpu_chip_key(model_name)
                 if not chip_key:
                     continue
@@ -2285,7 +2288,7 @@ def update_gpu_prices():
                         lines[i] = re.sub(r'p:\d+', f'p:{asus_new_price}', lines[i])
                     break
 
-        # 特殊处理：微星 RTX5060 8G VENTUS 2X OC WHITE白色 = "七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇" 更新后价格 +100
+        # 特殊处理：微星 RTX5060 8G VENTUS 2X OC WHITE白色 = "七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇" 源站价格 +100
         msi5060_white_ref_price = None
         for ref_line in lines[start_idx:end_idx]:
             if '{n:"七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇",' in ref_line:
