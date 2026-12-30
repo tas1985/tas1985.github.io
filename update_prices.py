@@ -1872,9 +1872,6 @@ def update_gpu_prices():
                         if "7650GRE" in model_upper:
                             new_price += 400
                             print(f"  💰 RX7650GRE加价+400: {model_name[:40]}... ￥{new_price}")
-                        if "微星 RTX5060 8G VENTUS 2X OC WHITE白色" in model_name:
-                            new_price += 150
-                            print(f"  💰 微星白色版加价+150: {model_name[:40]}... ￥{new_price}")
                         if new_price != old_price:
                             new_line = re.sub(r'p:\d+', f'p:{new_price}', line)
                             lines[pos] = new_line
@@ -2288,6 +2285,28 @@ def update_gpu_prices():
                         lines[i] = re.sub(r'p:\d+', f'p:{asus_new_price}', lines[i])
                     break
 
+        # 特殊处理：微星 RTX5060 8G VENTUS 2X OC WHITE白色 = "七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇" 更新后价格 +100
+        msi5060_white_ref_price = None
+        for ref_line in lines[start_idx:end_idx]:
+            if '{n:"七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇",' in ref_line:
+                ref_price_match = re.search(r'p:(\d+)', ref_line)
+                if ref_price_match:
+                    msi5060_white_ref_price = int(ref_price_match.group(1))
+                    break
+        if msi5060_white_ref_price is not None:
+            for i in range(start_idx + 1, end_idx):
+                if '{n:"微星 RTX5060 8G VENTUS 2X OC WHITE白色",' in lines[i]:
+                    msi_white_old = re.search(r'p:(\d+)', lines[i])
+                    msi_white_new_price = msi5060_white_ref_price + 100
+                    if msi_white_old and int(msi_white_old.group(1)) != msi_white_new_price:
+                        lines[i] = re.sub(r'p:\d+', f'p:{msi_white_new_price}', lines[i])
+                        print(f"  ★ 微星5060白色版跟随七彩虹ULTRA W DUO: ￥{msi_white_old.group(1)} -> ￥{msi_white_new_price}（七彩虹ULTRA W DUO ￥{msi5060_white_ref_price}+100）")
+                    else:
+                        print(f"  ≡ 微星5060白色版价格已正确: ￥{msi_white_new_price}")
+                    break
+        else:
+            print("⚠️ 未找到七彩虹 RTX5060 8G ULTRA W DUO OC 白色双扇 参考型号，微星5060白色版价格未更新")
+
         # 特殊处理：映众 RTX5060 8G 曜夜X2 V2 双风扇 价格跟随"技嘉 RTX5060 WF2 MAX OC 8G 风魔"（2026-11-06 指定，优先级高于源站匹配）
         # 参考行（技嘉）在目标行（映众）之后，必须作为后置规则读取更新后的价格；行内读取会拿到上一轮旧价
         yz_yeyex2_ref = None
@@ -2376,7 +2395,6 @@ def update_gpu_prices():
             "微星-RTX5060 8G GAMING OC 万图师2风扇": 3820,
             "微星-RTX5060 8G VENTUS 3X OC 万图师3风扇": 3820,
             "微星-RTX5060 8G VENTUS 2X OC WHITE 万图师2风扇白": 3770,
-            "微星 RTX5060 8G VENTUS 2X OC WHITE白色": 3770,
             "微星-RTX5060 8G VENTUS 2X OC 万图师2风扇": 3720,
             "微星-RTX5060 8G SHADOW 2X OC 幻影师2风扇": 3700,
             "微星 RTX5060 SHADOW 2X 8G 幻影师 双扇": 3700,
