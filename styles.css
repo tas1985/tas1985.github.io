@@ -1,0 +1,2463 @@
+@charset "UTF-8";
+        /* ===== 首屏加载骨架（性能优化：减少白屏感知） ===== */
+        #pageLoader{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f5f5f7;transition:opacity .3s ease;}
+        #pageLoader .pl-spinner{width:42px;height:42px;border:4px solid rgba(37,99,235,.2);border-top-color:#2563EB;border-radius:50%;animation:pl-spin .8s linear infinite;}
+        #pageLoader .pl-text{margin-top:16px;font-size:14px;color:#2563EB;font-weight:bold;}
+        @keyframes pl-spin{to{transform:rotate(360deg);}}
+        #pageLoader.pl-hidden{opacity:0;pointer-events:none;}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei", "微软雅黑", "Microsoft JhengHei", "PingFang SC", sans-serif !important;}
+        html, body, div, span, applet, object, iframe,
+        h1, h2, h3, h4, h5, h6, p, blockquote, pre,
+        a, abbr, acronym, address, big, cite, code,
+        del, dfn, em, img, ins, kbd, q, s, samp,
+        small, strike, strong, sub, sup, tt, var,
+        b, u, i, center,
+        dl, dt, dd, ol, ul, li,
+        fieldset, form, label, legend,
+        table, caption, tbody, tfoot, thead, tr, th, td,
+        article, aside, canvas, details, embed, 
+        figure, figcaption, footer, header, hgroup, 
+        menu, nav, output, ruby, section, summary,
+        time, mark, audio, video, input, textarea, button{
+            font-family:"Microsoft YaHei", "微软雅黑", "Microsoft JhengHei", "PingFang SC", sans-serif !important;
+        }
+        /* 全局浅色商务风格基础样式 - 匹配参考图配色 */
+        body{
+            background: #f5f5f7; /* 参考图浅灰背景 */
+            padding: 15px;
+            font-size: 14px;
+            color: #333; /* 基础文字黑色 */
+        }
+        .container{
+            max-width: 976px;
+            margin: 0 auto;
+            background: #fff; /* 容器白色背景 */
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(37,99,235,0.08), 0 8px 25px rgba(37,99,235,0.15), 0 1px 3px rgba(0,0,0,0.05);
+            border: 2px solid rgba(37,99,235,0.4); /* 外层浅紫色边框 */
+            transition: box-shadow 0.3s ease;
+            overflow: visible;
+            display: flex;
+            flex-wrap: wrap; /* 标题独占一行拉通，主栏与右栏同行 */
+            align-items: stretch; /* 左右两列底部对齐 */
+            gap: 16px;
+        }
+        .container-main{
+            flex: 1 1 700px; /* border-box 下容器内容宽 968，基准 700 + 间距 16 + 右栏 230 = 946 < 968，避免右栏换行；实际宽度由 flex-grow 拉满 */
+            min-width: 0;
+        }
+        .title{
+            flex: 0 0 100%; /* 独占一行，横向拉通整个容器 */
+            text-align:center;
+            font-size: 24px;
+            font-weight:bold;
+            margin-bottom: 0; /* 与下行间距由容器 gap 提供 */
+            padding: 10px;
+            border-radius: 8px;
+            background: #fff; /* 标题白底 */
+            color: #2563EB; /* 标题紫色文字 */
+            border: 2px solid #2563EB; /* 标题紫色边框 */
+            box-shadow: 0 2px 8px rgba(37,99,235,0.15), 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .title:hover{
+            box-shadow: 0 4px 15px rgba(37,99,235,0.25), 0 2px 6px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        .subtitle{
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            color: #555;
+            margin-top: 8px;
+            padding: 0 4px;
+            line-height: 1.4;
+            letter-spacing: 0.5px;
+        }
+        .user{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            margin-bottom: 8px;
+            position:relative;
+            padding: 4px;
+            background: #fff;
+            border: 2px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(37,99,235,0.06);
+            transition: all 0.3s ease;
+        }
+        .user:hover{
+            box-shadow: 0 4px 12px rgba(37,99,235,0.12), 0 2px 4px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+        }
+        .user label{
+            white-space:nowrap;
+            font-weight:bold;
+            font-size: 18px;
+            color: #2563EB;
+            width: 80px;
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .user-input-container {
+            position: relative;
+            flex: 1;
+        }
+        .user input{
+            width: 100%;
+            padding: 8px 25px 8px 8px;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 4px;
+            background: #fff;
+            color: #333;
+            font-size: 14px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+        }
+        .user input:focus{
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03), 0 0 8px rgba(37,99,235,0.4);
+            border-color: #2563EB;
+        }
+        /* 新增：客户名称输入框内的X按钮 - 加大尺寸方便手指点击 */
+        .user-clear-btn{
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            color: #ff0000;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            display: none;
+        }
+        .user:hover .user-clear-btn{
+            display: block;
+        }
+        /* 日期时间样式 - 匹配参考图 */
+        .datetime-display{
+            padding: 8px 12px;
+            background: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #333;
+            white-space:nowrap;
+            border: 2px solid rgba(37,99,235,0.4);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(37,99,235,0.06);
+            transition: all 0.3s ease;
+            contain: layout style;
+        }
+        .datetime-display:hover{
+            box-shadow: 0 3px 10px rgba(37,99,235,0.12), 0 1px 3px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+        }
+
+        /* 客户名称下拉列表样式 */
+        .user-dropdown{
+            position:absolute;
+            left:70px;
+            top:100%;
+            width:calc(100% - 70px);
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            max-height:300px;
+            overflow-y:auto;
+            overflow-x:hidden;
+            z-index:99999;
+            display:none;
+            -webkit-overflow-scrolling: touch;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.12), 0 2px 6px rgba(37,99,235,0.08);
+        }
+        .user-dropdown::-webkit-scrollbar {
+            width: 12px;
+        }
+        .user-dropdown::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 6px;
+        }
+        .user-dropdown::-webkit-scrollbar-thumb {
+            background: rgba(37,99,235,0.5);
+            border-radius: 6px;
+            min-height: 40px;
+        }
+        .user-dropdown::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+        .user-dropdown div{
+            padding: 8px;
+            cursor:pointer;
+            color: #333;
+        }
+        .user-dropdown div:hover{
+            background: rgba(37,99,235,0.1);
+            color: #2563EB;
+        }
+
+        .item{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            margin-bottom: 8px;
+            padding: 4px;
+            background: #fff;
+            border-radius: 6px;
+            border: 1px solid rgba(37,99,235,0.5);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(37,99,235,0.06);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .item:hover{
+            box-shadow: 0 4px 12px rgba(37,99,235,0.12), 0 2px 4px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+        }
+        .item-label{
+            width:80px;
+            font-weight:bold;
+            color: #2563EB;
+            font-size: 20px;
+            text-align: right;
+            padding-right: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .icon-gray {
+            color: #555;
+            display: inline-block;
+            margin-right: 4px;
+            line-height: 28px;
+            font-size: 22px;
+            vertical-align: middle;
+        }
+        .icon-gray svg {
+            width: 22px;
+            height: 22px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        /* ========== 页面双列布局：配置单 + 右侧游戏帧数列 ========== */
+        .page-layout{
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 18px;
+        }
+        .page-layout > .container{
+            margin: 0;
+            flex: 0 1 976px;
+        }
+        /* ========== 游戏帧数区块（位于配置单卡片右侧，随截图一并输出） ========== */
+        .fps-panel{
+            flex: 0 0 200px;
+            width: 200px;
+            position: sticky;
+            top: 15px;
+            align-self: stretch; /* 与左列同高，底部对齐 */
+            margin-top: 0;
+            padding: 8px;
+            background: #fbfcff;
+            border: 1px solid rgba(37,99,235,0.5); /* 与左侧条目框线一致 */
+            border-radius: 9px;
+            box-shadow: none;
+        }
+        .fps-head{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            flex-wrap:wrap;
+            gap:2px 8px;
+            margin-bottom:10px;
+        }
+        .fps-title{
+            font-size:15px;
+            font-weight:800;
+            color:#2563EB;
+            letter-spacing:0.5px;
+            white-space:nowrap;
+        }
+        .fps-title em{
+            font-style:normal;
+            margin-left:4px;
+            color:#2563EB;
+        }
+        .fps-title-wrap{
+            display:flex;
+            flex-direction:column;
+            align-items:flex-start;
+            gap:2px;
+        }
+        .fps-sub{
+            font-size:11px;
+            font-weight:700;
+            color:#DC2626;
+            line-height:1.2;
+            white-space:nowrap;
+        }
+        .fps-tabs{
+            display:flex;
+            gap:4px;
+            padding:4px;
+            background:#eef2ff;
+            border-radius:9px;
+            margin-bottom:10px;
+        }
+        .fps-tab{
+            flex:1;
+            height:26px;
+            border:none;
+            border-radius:7px;
+            background:transparent;
+            color:#5b6472;
+            font-size:12px;
+            font-weight:700;
+            cursor:pointer;
+            transition:all 0.25s ease;
+        }
+        .fps-tab:hover{
+            color:#2563EB;
+        }
+        .fps-tab.active{
+            background:#2563EB;
+            color:#fff;
+            box-shadow:0 1px 3px rgba(37,99,235,0.18);
+        }
+        .fps-row{
+            display:flex;
+            align-items:center;
+            gap:6px;
+            padding:7px 0;
+        }
+        .fps-row + .fps-row{
+            border-top:1px dashed #f0f0f5;
+        }
+        .fps-ico{
+            position:relative;
+            width:28px;
+            height:28px;
+            border-radius:6px;
+            flex:0 0 28px;
+            overflow:hidden;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            font-size:9px;
+            font-weight:800;
+            letter-spacing:0.2px;
+            border:1px solid rgba(0,0,0,0.16);
+            box-shadow:0 2px 6px rgba(0,0,0,0.15);
+        }
+        .fps-ico span{
+            position:absolute;
+            inset:0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+        .fps-ico img{
+            position:relative;
+            z-index:1;
+            width:100%;
+            height:100%;
+            object-fit:cover;
+            display:block;
+        }
+        .fps-main{
+            flex:1;
+            min-width:0;
+        }
+        .fps-line{
+            display:flex;
+            align-items:baseline;
+            justify-content:space-between;
+            flex-wrap:nowrap;
+            gap:2px 6px;
+            margin-bottom:5px;
+        }
+        .fps-game{
+            font-size:12px;
+            font-weight:400;
+            font-family:"Microsoft YaHei","微软雅黑","PingFang SC",sans-serif;
+            color:#a8aeb8;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        .fps-val{
+            white-space:nowrap;
+            font-weight:800;
+            color:#111827;
+            font-size:13px;
+            line-height:1;
+            flex-shrink:0;
+        }
+        .fps-val b{
+            color:#2563EB;
+            -webkit-text-fill-color:#2563EB;
+        }
+        .fps-val.empty b{
+            background:none;
+            -webkit-text-fill-color:#c0c4cc;
+            color:#c0c4cc;
+        }
+        .fps-val i{
+            font-style:normal;
+            font-size:9px;
+            font-weight:600;
+            color:#9aa0aa;
+            margin-left:2px;
+        }
+        .fps-val.empty{
+            color:#c0c4cc;
+            font-size:13px;
+        }
+        .fps-track{
+            height:6px;
+            background:#ececf3;
+            border-radius:999px;
+            overflow:hidden;
+        }
+        .fps-fill{
+            height:100%;
+            width:0;
+            border-radius:999px;
+            background:linear-gradient(90deg,#BFDBFE,#2563EB);
+            transition:width 0.45s cubic-bezier(.22,.61,.36,1);
+        }
+        /* ========== 使用需求推荐度（五颗星） ========== */
+        .reco-sec{
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px dashed #ececf2;
+        }
+        .reco-head{
+            display:flex;
+            align-items:baseline;
+            justify-content:space-between;
+            flex-wrap:wrap;
+            gap:2px 8px;
+            margin-bottom:8px;
+        }
+        .reco-title{
+            font-size:14px;
+            font-weight:800;
+            color:#2563EB;
+            letter-spacing:0.3px;
+            white-space:nowrap;
+        }
+        .reco-sub{
+            font-size:10.5px;
+            color:#b0b6c0;
+            white-space:nowrap;
+        }
+        .reco-grid{
+            display:flex;
+            flex-direction:column;
+            gap:2px;
+        }
+        .reco-item{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            flex-wrap:nowrap;
+            gap:0 2px;
+            padding:3px 0;
+            min-width:0;
+        }
+        .reco-name{
+            font-size:13px;
+            font-weight:400;
+            font-family:"Microsoft YaHei","微软雅黑","PingFang SC",sans-serif;
+            color:#a8aeb8;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        .reco-stars{
+            font-size:13px;
+            line-height:1;
+            letter-spacing:2px;
+            color:#f59e0b;
+            white-space:nowrap;
+            margin-left:auto;
+            flex-shrink:0;
+        }
+        .reco-stars .off{
+            color:#e2e5ec;
+        }
+        @media (max-width: 980px) {
+            .page-layout{
+                flex-direction: column;
+                align-items: center;
+                max-width: 760px;
+            }
+            .container{
+                flex-direction: column;
+                max-width: 760px;
+            }
+            /* 纵向下 flex-basis 会作用在高度上，必须重置为自动，否则标题/主栏被异常拉伸 */
+            .title{
+                flex: none;
+            }
+            .container-main{
+                flex: none;
+            }
+            .fps-panel{
+                width: 100%;
+                flex: none;
+                position: static;
+                margin-top: 14px;
+            }
+        }
+        @media (max-width: 500px) {
+            .page-layout{
+                width: 100%;
+                max-width: 100%;
+            }
+            .fps-panel{
+                padding: 12px;
+                border-radius: 8px;
+                margin-top: 10px;
+            }
+            .fps-row{
+                padding: 6px 0;
+            }
+        }
+        /* 截图专用：强制桌面左右排布（固定像素宽，不受窗口宽度和媒体查询影响） */
+        body.shot-desktop{
+            overflow-x: hidden !important;
+        }
+        body.shot-desktop .page-layout{
+            width: 1090px !important;
+            max-width: none !important;
+            flex-direction: row !important;
+            align-items: stretch !important; /* 让右栏撑满高度 */
+        }
+        /* 截图总宽 946px = 主栏 726 + 间距 16 + 右栏 170 + 内边距/边框 34，标题栏随之收窄 */
+        body.shot-desktop .container{
+            display: flex !important;
+            flex: 0 0 946px !important;
+            width: 946px !important;
+            min-width: 946px !important;
+            max-width: 946px !important;
+            flex-direction: row !important;
+            align-items: stretch !important; /* 截图时左右两列等高 */
+        }
+        body.shot-desktop .container-main{
+            flex: 0 0 726px !important;
+            width: 726px !important;
+            min-width: 0 !important;
+            max-width: none !important;
+        }
+        body.shot-desktop .fps-panel{
+            flex: 0 0 170px !important;
+            width: 170px !important;
+            min-width: 170px !important;
+            padding: 6px !important;
+            position: static !important;
+            margin-top: 0 !important;
+            align-self: stretch !important; /* 右列随左列拉伸，保证截图左右底边对齐 */
+        }
+        /* 截图专用：配件输入栏文字放大1.25倍（配件、备注栏除外） */
+        body.shot-desktop input.combo:not(#other){
+            font-size:17.5px !important;
+            height:41px !important;
+            padding:8px 30px 8px 10px !important;
+        }
+        /* 截图专用：备注栏价格框与价格栏同为80px，保证对齐 */
+        body.shot-desktop .item-price.remark-price{
+            width: 80px !important;
+            flex: none;
+        }
+        /* 截图专用：帧数列表行间距（红框区域），适度放宽避免条目过挤；帧数文字底边与游戏名对齐 */
+        body.shot-desktop .fps-row{ padding:6px 0 !important; gap:6px !important; }
+        body.shot-desktop .fps-line{ margin-bottom:4px !important; gap:0 4px !important; align-items:flex-end !important; }
+        /* 截图专用：右栏收窄后收紧图标、游戏名与帧数文字，避免文字挤压溢出 */
+        body.shot-desktop .fps-ico{ width:24px !important; height:24px !important; flex:0 0 24px !important; font-size:8px !important; }
+        /* 截图专用：浏览器最小字号限制会使 font-size<12px 不生效，改用 transform:scale 缩放文字（html2canvas支持），12px*0.917≈11px；以底边为缩放基点保证与帧数数字底边齐平 */
+        body.shot-desktop .fps-game{ font-size:12px !important; line-height:16px !important; letter-spacing:1px !important; overflow:visible !important; text-overflow:clip !important; flex:1 1 auto !important; min-width:0 !important; padding-right:6px !important; transform:scale(0.917) !important; transform-origin:left bottom !important; }
+        body.shot-desktop.shot-mobile .fps-game{ transform:scale(1) !important; transform-origin:left bottom !important; }
+        body.shot-desktop .fps-val{ font-size:12px !important; line-height:16px !important; font-family:"Microsoft YaHei","微软雅黑","PingFang SC",sans-serif !important; transform:scale(0.9) !important; transform-origin:right bottom !important; }
+        body.shot-desktop .fps-val i{ font-size:8px !important; margin-left:4px !important; }
+        body.shot-desktop .fps-title{ font-size:14px !important; letter-spacing:0 !important; }
+        body.shot-desktop .fps-head{ margin-bottom:8px !important; }
+        body.shot-desktop .fps-tabs{ margin-bottom:8px !important; }
+        /* 截图专用：推荐度区域文字和星星放大，行间距收紧（绿框区域） */
+        body.shot-desktop .reco-title{ font-size:15px !important; letter-spacing:0 !important; }
+        body.shot-desktop .reco-sub{ font-size:11px !important; }
+        body.shot-desktop .reco-head{ margin-bottom:4px !important; }
+        body.shot-desktop .reco-grid{ gap:0px !important; }
+        body.shot-desktop .reco-item{ padding:1px 0 !important; }
+        body.shot-desktop .reco-name{ font-size:16px !important; }
+        body.shot-desktop .reco-stars{ font-size:15px !important; letter-spacing:2px !important; }
+        /* 移动端适配 */
+        @media screen and (max-width: 500px) {
+            html {
+                width: 100% !important;
+                min-width: 100% !important;
+                overflow-x: hidden;
+                overflow-x: clip;
+                overflow-y: auto;
+                font-size: 16px;
+            }
+            body {
+                width: 100% !important;
+                min-width: 100% !important;
+                overflow-x: hidden;
+                overflow-x: clip;
+                /* 必须是 visible：若设为 auto，body 会变成滚动容器，配合手机模式的 overscroll-behavior 会让整页滑不动 */
+                overflow-y: visible;
+                padding: 8px;
+                font-size: 16px;
+            }
+            .container {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 100% !important;
+                padding: 12px;
+                /* 原来为 overflow-x:auto，安卓 Chrome 会把它当成内嵌横向滚动容器，吞掉手指纵向拖动导致整页滑不动；clip 不创建滚动容器，手势正常传到页面 */
+                overflow-x: hidden;
+                overflow-x: clip;
+                overflow-y: visible;
+            }
+            .title {
+                font-size: 18px !important;
+                padding: 12px !important;
+            }
+            .user label {
+                font-size: 18px !important;
+                width: 85px !important;
+            }
+            .user input {
+                font-size: 16px !important;
+                padding: 12px 30px 12px 10px !important;
+                height: 48px !important;
+            }
+            .user-clear-btn {
+                width: 32px !important;
+                height: 32px !important;
+                line-height: 32px !important;
+                font-size: 22px !important;
+            }
+            .datetime-display {
+                font-size: 14px !important;
+                padding: 10px 12px !important;
+            }
+            .item {
+                flex-wrap: nowrap;
+                min-width: 420px;
+                padding: 8px !important;
+                margin-bottom: 10px !important;
+            }
+            .item-label {
+                width: 75px !important;
+                font-size: 18px !important;
+                white-space: nowrap !important;
+                line-height: 28px !important;
+            }
+            .item-label .icon-gray {
+                font-size: 20px !important;
+                line-height: 28px !important;
+                vertical-align: middle !important;
+            }
+            .item-label .icon-gray svg {
+                width: 20px !important;
+                height: 20px !important;
+            }
+            .item-price {
+                width: 85px !important;
+                flex-shrink: 0;
+            }
+            .item-input {
+                flex: 1;
+                min-width: 220px;
+            }
+            input.combo {
+                font-size: 16px !important;
+                padding: 12px 30px 12px 10px !important;
+                height: 48px !important;
+            }
+            input.combo.selected {
+                font-size: 17px !important;
+            }
+            input.price {
+                font-size: 18px !important;
+                padding: 12px 10px 12px 25px !important;
+                height: 48px !important;
+            }
+            .clear-btn {
+                width: 32px !important;
+                height: 32px !important;
+                line-height: 32px !important;
+                font-size: 22px !important;
+                right: 10px !important;
+                display: block !important;
+            }
+            .user-clear-btn {
+                display: block !important;
+            }
+            input.combo, input.price, button, .clear-btn, .user-clear-btn {
+                -webkit-tap-highlight-color: transparent !important;
+                touch-action: manipulation !important;
+            }
+            .dropdown, .user-dropdown {
+                max-height: 300px !important;
+                z-index: 2000 !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+            .dropdown div,
+            .user-dropdown div {
+                padding: 14px 12px !important;
+                font-size: 16px !important;
+                min-height: 50px !important;
+                display: flex !important;
+                align-items: center !important;
+            }
+            .dropdown-price {
+                font-size: 16px !important;
+                min-width: 70px !important;
+            }
+            .dropdown::-webkit-scrollbar,
+            .user-dropdown::-webkit-scrollbar {
+                width: 16px !important;
+            }
+            .dropdown::-webkit-scrollbar-track,
+            .user-dropdown::-webkit-scrollbar-track {
+                background: #f0f0f0 !important;
+                border-radius: 8px !important;
+            }
+            .dropdown::-webkit-scrollbar-thumb,
+            .user-dropdown::-webkit-scrollbar-thumb {
+                background: #2563EB !important;
+                border-radius: 8px !important;
+                min-height: 50px !important;
+            }
+            .user-dropdown {
+                left: 70px !important;
+                width: calc(100% - 70px) !important;
+            }
+            .btn-bar {
+                gap: 8px !important;
+                margin: 15px 0 !important;
+            }
+            .btn-bar button {
+                padding: 14px 8px !important;
+                font-size: 16px !important;
+                min-width: 90px !important;
+                min-height: 50px !important;
+            }
+            .btn-cost-toggle {
+                padding: 14px 8px !important;
+                font-size: 16px !important;
+                min-width: 130px !important;
+                min-height: 50px !important;
+            }
+            .cost-display {
+                padding: 14px 8px !important;
+                font-size: 16px !important;
+                min-width: 130px !important;
+                min-height: 50px !important;
+            }
+            .cost-display #costTotal {
+                font-size: 20px !important;
+            }
+            .btn-screenshot {
+                padding: 16px !important;
+                font-size: 17px !important;
+                min-height: 52px !important;
+            }
+            .invoice-btn-bar {
+                gap: 8px !important;
+                margin: 10px 0 !important;
+            }
+            .btn-invoice {
+                padding: 14px 8px !important;
+                font-size: 16px !important;
+                min-width: 120px !important;
+                min-height: 50px !important;
+            }
+            .total {
+                padding: 18px !important;
+                min-height: 0 !important;
+            }
+            .case-image-container,
+            .cooler-image-container,
+            .vga-image-container {
+                width: 100px !important;
+            }
+            .total-final .kan-discount {
+                font-size: 28px !important;
+            }
+            .total-final .kan-original,
+            .total-final .total-final-label {
+                font-size: 18px !important;
+            }
+            .total-final .kan-badge {
+                font-size: 12px !important;
+                padding: 2px 7px !important;
+            }
+            .total-final .kan-saved {
+                font-size: 11px !important;
+                padding: 1px 6px !important;
+            }
+            .power-consumption {
+                font-size: 11px !important;
+            }
+            .rebate-info {
+                font-size: 11px !important;
+            }
+            .remark-input {
+                font-size: 16px !important;
+                padding: 10px !important;
+                min-height: 48px !important;
+                line-height: 22px !important;
+            }
+            .service-item {
+                font-size: 15px !important;
+            }
+            .service-item .svc-box {
+                width: 20px !important;
+                height: 20px !important;
+            }
+            .subtitle {
+                font-size: 18px !important;
+            }
+            .item-price .yen {
+                font-size: 18px !important;
+            }
+        }
+        .item-input{
+            flex:1;
+            position:relative;
+        }
+        .item-price{
+            width:85px;
+            position: relative; /* 新增：用于¥符号定位 */
+        }
+        /* 风扇数量调节器：位于风扇输入栏与价格栏之间 */
+        .fan-qty{
+            display:flex;
+            align-items:stretch;
+            align-self:stretch;
+            flex-shrink:0;
+            border:1px solid rgba(37,99,235,0.4);
+            border-radius:4px;
+            overflow:hidden;
+            background:#fff;
+            user-select:none;
+            -webkit-user-select:none;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .fan-qty-btn{
+            width:32px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#EFF4FF;
+            color:#2563EB;
+            font-size:16px;
+            font-weight:bold;
+            cursor:pointer;
+            padding:0;
+            pointer-events:auto;
+            touch-action:manipulation;
+        }
+        .fan-qty-btn:hover{ background:#DBE7FF; }
+        .fan-qty-btn:active{ background:#C7DBFF; }
+        .fan-qty-num{
+            min-width:48px;
+            width:48px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            font-size:14px;
+            font-weight:bold;
+            color:#333;
+        }
+        /* ¥符号：改用真实元素渲染，避免截图(html2canvas)下伪元素字号/位置失效 */
+        .item-price .yen {
+            position: absolute;
+            left: 8px;
+            top: 50%;
+            margin-top: -9px;
+            color: #2563EB; /* 紫色¥符号，匹配价格文字颜色 */
+            font-size: 18px !important;
+            font-weight: bold;
+            z-index: 1;
+            line-height: 18px;
+            pointer-events: none;
+        }
+        /* 新增：备注栏价格框 - 与配件价格栏一致，保留¥符号 */
+        .item-price.remark-price {
+            width: 85px;
+            flex: none;
+        }
+        input.combo{
+            width:100%;
+            padding: 8px 25px 8px 8px;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 4px;
+            outline:none;
+            background: #fff;
+            color: #333;
+            font-size: 14px;
+            font-weight: normal;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+        }
+        input.combo.selected {
+            font-size: 16px !important;
+        }
+        input.price{
+            width:100%;
+            padding: 8px 8px 8px 20px;
+            text-align:right;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 4px;
+            outline:none;
+            background: #fff;
+            color: #333;
+            font-size: 16px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+        }
+        input.combo:focus,input.price:focus{
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03), 0 0 10px rgba(37,99,235,0.4);
+            border-color: #2563EB;
+        }
+
+        /* 清空按钮样式 - 加大尺寸方便手指点击 */
+        .clear-btn{
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            width:24px;
+            height:24px;
+            line-height:24px;
+            text-align:center;
+            color: #ff0000;
+            font-weight:bold;
+            font-size:18px;
+            cursor:pointer;
+            display:none;
+            z-index: 20;
+        }
+        .item-input:hover .clear-btn{
+            display:block;
+        }
+
+        .dropdown{
+            position:absolute;
+            left:0;
+            top:100%;
+            width:100%;
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            max-height:300px;
+            overflow-y:auto;
+            overflow-x:hidden;
+            z-index:999999;
+            display:none;
+            -webkit-overflow-scrolling: touch;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.12), 0 2px 6px rgba(37,99,235,0.08);
+        }
+        .dropdown::-webkit-scrollbar {
+            width: 12px;
+        }
+        .dropdown::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 6px;
+        }
+        .dropdown::-webkit-scrollbar-thumb {
+            background: rgba(37,99,235,0.5);
+            border-radius: 6px;
+            min-height: 40px;
+        }
+        .dropdown::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+        .dropdown div{
+            padding: 8px;
+            cursor:pointer;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            color: #333;
+        }
+        .dropdown div:hover{
+            background: rgba(37,99,235,0.1);
+            color: #2563EB;
+        }
+        /* 下拉列表价格样式 - 顶到右端对齐 */
+        .dropdown-price {
+            margin-left: auto; /* 推到右边 */
+            font-weight: bold;
+            color: #2563EB; /* 紫色价格文字 */
+            min-width: 60px; /* 设置最小宽度确保对齐 */
+            text-align: right; /* 文字右对齐 */
+            padding-left: 8px; /* 与左侧内容保持间距 */
+        }
+        /* 下拉列表删除按钮样式 - 已禁用删除功能 */
+        .dropdown-delete{
+            display: none !important;
+        }
+        .dropdown div:hover .dropdown-delete{
+            display: none !important;
+        }
+
+        .btn-bar{
+            display:flex;
+            gap:6px;
+            margin: 15px 0;
+            flex-wrap: nowrap;
+            align-items: stretch;
+        }
+        .btn-bar button,
+        .btn-bar .btn-cost-toggle,
+        .btn-bar .cost-display {
+            flex:1;
+            padding: 10px 6px;
+            border-radius: 6px;
+            font-weight:bold;
+            font-size: 14px;
+            cursor: pointer;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-bar button{
+            border:none;
+            color:#2563EB;
+            border: 1px solid #2563EB;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(37,99,235,0.1), 0 1px 2px rgba(0,0,0,0.04);
+            transition: all 0.3s ease;
+        }
+        .btn-bar button:hover{
+            background: rgba(37,99,235,0.1);
+            box-shadow: 0 4px 10px rgba(37,99,235,0.2), 0 2px 4px rgba(0,0,0,0.06);
+            transform: translateY(-2px);
+        }
+        .btn-bar button:active{
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(37,99,235,0.1);
+        }
+
+        /* 成本合计显示样式 */
+        .cost-display {
+            flex: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 6px;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            background: #fff;
+            color: #ff9900;
+            font-weight: bold;
+            font-size: 14px;
+            min-width: 120px;
+            cursor: pointer;
+        }
+        .cost-display.show {
+            display: flex;
+        }
+        .cost-display span:first-child {
+            color: #2563EB;
+        }
+        .cost-display #costTotal {
+            color: #ff9900;
+            font-size: 18px;
+        }
+        .cost-display span:last-child {
+            color: #ff9900;
+        }
+
+        /* 成本合计切换按钮样式 */
+        .btn-cost-toggle {
+            flex: 1;
+            padding: 10px 6px;
+            border: 1px solid #ff9900;
+            border-radius: 6px;
+            color: #ff9900;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            background: #fff;
+            min-width: 120px;
+        }
+        .btn-cost-toggle:hover {
+            background: rgba(255,153,0,0.1);
+        }
+
+        /* 所有按钮容器样式 */
+        .all-btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .screenshot-btn-row,
+        .action-btn-row,
+        .invoice-btn-row,
+        .sync-footer-row {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            flex-wrap: nowrap;
+            align-items: stretch;
+        }
+        .screenshot-btn-row button,
+        .action-btn-row button,
+        .action-btn-row .cost-display {
+            flex: 1;
+            padding: 12px 4px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            border: 1px solid #2563EB;
+            color: #2563EB;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 1px 3px rgba(37,99,235,0.1), 0 1px 2px rgba(0,0,0,0.04);
+            transition: all 0.3s ease;
+        }
+        .invoice-btn-row {
+            margin-top: 10px;
+        }
+        .invoice-btn-row button {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            border: 1px solid #2563EB;
+            color: #2563EB;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 1px 3px rgba(37,99,235,0.1), 0 1px 2px rgba(0,0,0,0.04);
+            transition: all 0.3s ease;
+        }
+        .screenshot-btn-row button:hover,
+        .action-btn-row button:hover,
+        .action-btn-row .cost-display:hover,
+        .invoice-btn-row button:hover {
+            background: rgba(37,99,235,0.1);
+            box-shadow: 0 4px 10px rgba(37,99,235,0.2), 0 2px 4px rgba(0,0,0,0.06);
+            transform: translateY(-2px);
+        }
+        .screenshot-btn-row button:active,
+        .action-btn-row button:active,
+        .invoice-btn-row button:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(37,99,235,0.1);
+        }
+
+        /* 最底部云同步行：同步按钮 + 自动同步状态指示（发票行下一行） */
+        .sync-footer-row {
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .sync-footer-row .btn-sync {
+            flex: 1 1 auto;
+            min-width: 130px;
+            min-height: 42px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-style: solid;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        .btn-save {
+            background: #fff !important;
+            border-color: #2563EB !important;
+            color: #2563EB !important;
+            border-width: 2px !important;
+            font-size: 18px !important;
+            box-shadow: 0 2px 6px rgba(37,99,235,0.15), 0 1px 3px rgba(0,0,0,0.05) !important;
+            transition: all 0.3s ease !important;
+        }
+        .btn-save:hover {
+            background: rgba(37,99,235,0.1) !important;
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 6px 15px rgba(37,99,235,0.25), 0 3px 6px rgba(0,0,0,0.08) !important;
+        }
+        .btn-screenshot {
+            background: #fff !important;
+            border-color: #2563EB !important;
+            color: #2563EB !important;
+            border-width: 2px !important;
+            font-size: 18px !important;
+            box-shadow: 0 2px 6px rgba(37,99,235,0.15), 0 1px 3px rgba(0,0,0,0.05) !important;
+            transition: all 0.3s ease !important;
+        }
+        .btn-screenshot:hover {
+            background: rgba(37,99,235,0.1) !important;
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 6px 15px rgba(37,99,235,0.25), 0 3px 6px rgba(0,0,0,0.08) !important;
+        }
+        .btn-anonymous {
+            background: #fff !important;
+            border-color: #2563EB !important;
+            color: #2563EB !important;
+            border-width: 1px !important;
+            font-size: 14px !important;
+        }
+        .btn-anonymous:hover {
+            background: rgba(37,99,235,0.1) !important;
+            transform: none !important;
+        }
+        .btn-reset {
+            color: #ff9900 !important;
+            border-color: #ff9900 !important;
+        }
+        /* 同步数据按钮（云同步独立功能） */
+        .btn-sync {
+            background: #fff !important;
+            border-color: #16a34a !important;
+            color: #16a34a !important;
+            border-width: 2px !important;
+            font-size: 18px !important;
+            box-shadow: 0 2px 6px rgba(22,163,74,0.15), 0 1px 3px rgba(0,0,0,0.05) !important;
+            transition: all 0.3s ease !important;
+        }
+        .btn-sync:hover {
+            background: rgba(22,163,74,0.1) !important;
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 6px 15px rgba(22,163,74,0.25), 0 3px 6px rgba(0,0,0,0.08) !important;
+        }
+        /* 全自动云同步状态指示 pill（固定在页面右上角） */
+        .auto-sync-state {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 9990;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #16a34a;
+            cursor: pointer;
+            user-select: none;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: linear-gradient(#ffffff, #eefaf2);
+            border: 1px solid #bfe6cd;
+            box-shadow: 0 2px 5px rgba(22,163,74,0.18), inset 0 1px 0 #fff;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+        .auto-sync-state:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(22,163,74,0.28), inset 0 1px 0 #fff;
+        }
+        .auto-sync-state .dot {
+            width: 9px; height: 9px; border-radius: 50%;
+            background: #16a34a;
+            box-shadow: 0 0 6px rgba(22,163,74,0.8);
+            flex: none;
+        }
+        .auto-sync-state.syncing { color: #2563EB; border-color: #c7d7f5; background: linear-gradient(#ffffff,#eef4ff); }
+        .auto-sync-state.syncing .dot { background: #2563EB; box-shadow: 0 0 6px rgba(37,99,235,0.8); animation: autoSyncPulse 1s ease-in-out infinite; }
+        .auto-sync-state.pending { color: #d97706; border-color: #f5d9a8; background: linear-gradient(#ffffff,#fef6e7); }
+        .auto-sync-state.pending .dot { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.8); }
+        .auto-sync-state.error { color: #dc2626; border-color: #f3c2c2; background: linear-gradient(#ffffff,#fdeeee); }
+        .auto-sync-state.error .dot { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.8); }
+        .auto-sync-state.off, .auto-sync-state.disabled { color: #8a8f99; border-color: #e0e2e6; background: linear-gradient(#ffffff,#f6f7f9); }
+        .auto-sync-state.off .dot, .auto-sync-state.disabled .dot { background: #b6bac2; box-shadow: none; }
+        @keyframes autoSyncPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+        /* 最底部云同步行（手机端：按钮上下两行排布） */
+        body.mobile-mode .sync-footer-row {
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        body.mobile-mode .sync-footer-row .btn-sync {
+            flex: 1 1 100%;
+            min-height: 48px;
+            padding: 12px 8px !important;
+            font-size: 17px !important;
+        }
+        /* 手机模式：同步状态指示同样固定在右上角，紧凑显示 */
+        body.mobile-mode .auto-sync-state {
+            top: max(8px, env(safe-area-inset-top));
+            right: max(8px, env(safe-area-inset-right));
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+        /* 弹窗内全自动同步区块 */
+        .sync-auto-box {
+            border: 1px solid #d8e6fb;
+            background: linear-gradient(#ffffff, #f4f8ff);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-top: 12px;
+            text-align: left;
+        }
+        .sync-auto-box label {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 15px; color: #1f2937; font-weight: 600; cursor: pointer;
+        }
+        .sync-auto-box .sync-tip { margin-top: 6px; line-height: 1.6; }
+        .btn-cost-toggle {
+            border-color: #ff9900;
+            color: #ff9900;
+        }
+        .cost-display {
+            display: flex;
+            border-color: rgba(37,99,235,0.4);
+            color: #ff9900;
+            gap: 4px;
+        }
+        .cost-display span:first-child {
+            color: #2563EB;
+        }
+        .cost-display #costTotal {
+            color: #ff9900;
+            font-size: 16px;
+        }
+        .cost-display span:last-child {
+            color: #ff9900;
+        }
+        .btn-invoice.active {
+            border-color: #2563EB;
+            background: #2563EB;
+            color: #fff;
+        }
+
+        /* 总价区域样式 - 核心匹配参考图 */
+        .total{
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 12px;
+            text-align:right;
+            border: 2px solid #2563EB;
+            position: relative;
+            z-index: 1;
+            min-height: 0;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.15), 0 2px 6px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.8);
+            transition: all 0.3s ease;
+            contain: layout style;
+        }
+        .total:hover{
+            box-shadow: 0 6px 20px rgba(37,99,235,0.2), 0 3px 8px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+        
+        .total-line{
+            display:none;
+            color: #333;
+        }
+        .total-final{
+            margin:0;
+            padding:0;
+            border:none;
+            display:block !important;
+            contain: layout style;
+        }
+        /* 第一行：主机总价原价（缩小） */
+        .kan-row-original{
+            display:flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-bottom: 2px;
+        }
+        /* 第二行：砍一刀优惠价（放大） */
+        .kan-row-discount{
+            display:flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 2px;
+        }
+        .total-final-label{
+            font-size: 22px;
+            font-weight: bold;
+            color: #2563EB;
+        }
+        /* 砍一刀 - 原价（缩小 + 斜切删除效果） */
+        .kan-original{
+            position: relative;
+            display: inline-block;
+            padding: 0 6px;
+            font-size: 22px;
+            font-weight: normal;
+            color: #9aa3b3;
+        }
+        .kan-original::after{
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #ff3b3b 12%, #ff6a3b 50%, #ff3b3b 88%, transparent);
+            transform: rotate(-7deg) translateY(-50%);
+            transform-origin: left center;
+            box-shadow: 0 0 8px rgba(255,59,59,0.55);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        /* 砍一刀 - 徽标 */
+        .kan-badge{
+            font-size: 13px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #ff5a3c, #ff2d55);
+            padding: 2px 9px;
+            border-radius: 20px;
+            box-shadow: 0 2px 6px rgba(255,45,85,0.35);
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+        /* 砍一刀 - 发票标记（含普票/含专票） */
+        .kan-invoice-tag{
+            font-size: 12px;
+            font-weight: bold;
+            color: #2563eb;
+            background: rgba(37,99,235,0.1);
+            border: 1px solid rgba(37,99,235,0.45);
+            padding: 1px 8px;
+            border-radius: 20px;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+        /* 砍一刀 - 已优惠金额行（单独一行） */
+        .kan-row-saved{
+            display:flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-top: 2px;
+        }
+        /* 砍一刀 - 已优惠金额 */
+        .kan-saved{
+            font-size: 13px;
+            font-weight: bold;
+            color: #ff5a3c;
+            background: rgba(255,90,60,0.1);
+            border: 1px solid rgba(255,90,60,0.4);
+            padding: 1px 8px;
+            border-radius: 20px;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+        /* 砍一刀 - 优惠后总价（放大） */
+        .kan-discount{
+            font-size: 30px;
+            font-weight: bold;
+            color: #ff2d55;
+            text-shadow: 0 2px 6px rgba(255,45,85,0.22);
+        }
+
+        /* ========== 鲁大师跑分（数字 + 进度条，位于推荐度下方） ========== */
+        .score-sec{
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px dashed #ececf2;
+        }
+        .score-head{
+            display:flex;
+            flex-direction:column;
+            align-items:flex-start;
+            gap:2px;
+            margin-bottom:5px;
+        }
+        .score-title{
+            font-size:13px;
+            font-weight:800;
+            color:#2563EB;
+            letter-spacing:0.3px;
+            white-space:nowrap;
+        }
+        .score-val{
+            font-size:18px;
+            font-weight:800;
+            color:#111827;
+            white-space:nowrap;
+            line-height:1.15;
+        }
+        .score-track{
+            height:8px;
+            background:#ececf3;
+            border-radius:999px;
+            overflow:hidden;
+        }
+        .score-fill{
+            height:100%;
+            width:0;
+            border-radius:999px;
+            background:linear-gradient(90deg,#7dd3fc,#2563EB);
+            transition:width 0.45s cubic-bezier(.22,.61,.36,1);
+        }
+        /* 功耗显示样式 */
+        .power-consumption{
+            font-size: 12px;
+            font-weight:bold;
+            color: #2563EB;
+            margin: 5px 0 0 0;
+            padding:0;
+            border:none;
+            display:block !important;
+        }
+        /* 返现信息样式 */
+        .rebate-info{
+            font-size: 12px;
+            font-weight:normal;
+            color: #ff9900;
+            margin: 5px 0 0 0;
+            padding:0;
+            border:none;
+            display:block !important;
+        }
+
+        .modal{
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.5);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:15px;
+            z-index:999;
+        }
+        .modal-box{
+            background: #fff;
+            border-radius: 10px;
+            width:100%;
+            max-width:340px;
+            padding: 18px;
+            border: 1px solid rgba(37,99,235,0.4);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2), 0 4px 12px rgba(37,99,235,0.1);
+        }
+        .modal-list{
+            max-height:300px;
+            overflow-y:auto;
+            margin:12px 0;
+        }
+        .modal-item{
+            padding:8px;
+            border:1px solid rgba(37,99,235,0.3);
+            border-radius:6px;
+            margin-bottom:6px;
+            color: #333;
+            background: #fff;
+        }
+        .modal-item button{
+            width:100%;
+            padding:6px;
+            margin-top:6px;
+            background: #fff;
+            color:#2563EB;
+            border:none;
+            border-radius:4px;
+            border: 1px solid #2563EB;
+        }
+        /* 配置云同步弹窗样式（独立模块） */
+        .sync-area{
+            margin:12px 0;
+        }
+        .sync-area input[type=text],
+        .sync-area input[type=password]{
+            width:100%;
+            padding:9px;
+            margin-bottom:8px;
+            border:1px solid rgba(37,99,235,0.4);
+            border-radius:6px;
+            box-sizing:border-box;
+            color:#333;
+            font-size:14px;
+        }
+        .sync-btn-row{
+            display:flex;
+            gap:8px;
+            margin-top:10px;
+        }
+        .sync-btn-row button{
+            flex:1;
+            padding:10px 6px;
+            border:1px solid #2563EB;
+            background:#fff;
+            color:#2563EB;
+            border-radius:6px;
+            cursor:pointer;
+            font-size:14px;
+        }
+        .sync-btn-row button.primary{
+            background:#16a34a;
+            border-color:#16a34a;
+            color:#fff;
+        }
+        .sync-btn-row button.danger{
+            border-color:#ff9900;
+            color:#ff9900;
+        }
+        .sync-btn-row button:disabled{
+            opacity:0.6;
+            cursor:wait;
+        }
+        .sync-code-display{
+            font-size:34px;
+            font-weight:bold;
+            letter-spacing:8px;
+            text-align:center;
+            color:#16a34a;
+            margin:10px 0;
+            user-select:all;
+        }
+        .sync-tip{
+            font-size:12px;
+            color:#666;
+            margin:6px 0;
+        }
+        .sync-scope{
+            display:flex;
+            gap:16px;
+            margin:8px 0;
+            font-size:14px;
+            color:#333;
+        }
+        .sync-customer-list{
+            max-height:180px;
+            overflow-y:auto;
+            border:1px solid rgba(37,99,235,0.3);
+            border-radius:6px;
+            padding:6px;
+            margin:8px 0;
+        }
+        .sync-customer-list label{
+            display:block;
+            padding:5px 2px;
+            font-size:14px;
+            color:#333;
+            border-bottom:1px dashed rgba(37,99,235,0.15);
+        }
+        .sync-customer-list label:last-child{
+            border-bottom:none;
+        }
+        .sync-status{
+            font-size:13px;
+            color:#2563EB;
+            margin:4px 0;
+            min-height:18px;
+        }
+        .update-area{
+            margin:12px 0;
+        }
+        .update-area textarea{
+            width:100%;
+            height:120px;
+            padding:8px;
+            border:1px solid rgba(37,99,235,0.4);
+            border-radius:6px;
+            margin-bottom:8px;
+            resize:none;
+            background: #fff;
+            color: #333;
+        }
+        
+        /* 添加型号弹窗样式 */
+        .add-area{
+            margin:12px 0;
+        }
+        .add-area select, .add-area input{
+            width:100%;
+            padding:8px;
+            border:1px solid rgba(37,99,235,0.4);
+            border-radius:6px;
+            margin-bottom:8px;
+            background: #fff;
+            color: #333;
+        }
+        .add-area button{
+            width:100%;
+            padding:8px;
+            border:none;
+            border-radius:6px;
+            background: #fff;
+            color:#2563EB;
+            margin-top:6px;
+            border: 1px solid #2563EB;
+        }
+        
+        /* 右键菜单样式 */
+        .context-menu {
+            position: absolute;
+            width: 140px;
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15), 0 2px 6px rgba(37,99,235,0.08);
+            z-index: 1000;
+            display: none;
+        }
+        .context-menu div {
+            padding: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+        }
+        .context-menu div:hover {
+            background: rgba(37,99,235,0.1);
+            color: #2563EB;
+        }
+
+        /* 备注栏样式 */
+        .remark-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            width: 100%;
+        }
+        .remark-input {
+            flex: none;
+            padding: 6px 10px;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 4px;
+            background: #fff;
+            font-size: 15px;
+            line-height: 20px;
+            min-height: 40px;
+            max-height: 120px;
+            height: auto;
+            width: 100%;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow: auto;
+            outline: none;
+            resize: vertical;
+            color: #333;
+            box-sizing: border-box;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+        }
+        .remark-input:focus{
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03), 0 0 8px rgba(37,99,235,0.4);
+            border-color: #2563EB;
+        }
+        /* 备注栏第一行：输入栏 + 利润价格栏 并排布局 */
+        .remark-row {
+            display: flex;
+            gap: 6px;
+            align-items: stretch;
+            width: 100%;
+        }
+        .remark-row .remark-text {
+            flex: 1;
+            min-width: 0;
+            min-height: 40px;
+            max-height: 40px;
+            resize: none;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .remark-row .item-price.remark-price {
+            width: 85px;
+            flex: none;
+        }
+
+        /* 备注栏容器支持换行 */
+        .item.has-service {
+            flex-wrap: wrap;
+        }
+        .item.has-service .remark-container {
+            width: 100%;
+        }
+        .item.has-service .btn-screenshot {
+            margin-left: 0;
+            margin-top: 8px;
+        }
+
+        /* 服务项目样式 */
+        .service-container {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 6px 10px;
+            padding: 5px 8px;
+            background: #fff;
+            border: 2px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            margin-top: 6px;
+            width: 100%;
+            box-sizing: border-box;
+            overflow-x: auto;
+            white-space: nowrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(37,99,235,0.06);
+        }
+        .service-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #333;
+            user-select: none;
+        }
+        .service-item input[type="checkbox"] {
+            display: none;
+        }
+        .service-item .svc-box {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(37,99,235,0.6);
+            border-radius: 3px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            transition: all 0.2s;
+        }
+        .service-item .svc-box::after {
+            content: '✓';
+            color: #2563EB;
+            font-size: 11px;
+            font-weight: bold;
+            display: none;
+        }
+        .service-item input[type="checkbox"]:checked + .svc-box {
+            background: #2563EB;
+            border-color: #2563EB;
+        }
+        .service-item input[type="checkbox"]:checked + .svc-box::after {
+            display: block;
+            color: #fff;
+        }
+        .service-item:hover .svc-box {
+            border-color: #2563EB;
+        }
+
+        /* WIFI提示区域样式 - 覆盖在输入栏上方 */
+        .wifi-warning-container {
+            display: none;
+            position: absolute;
+            padding: 2px 6px;
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 3px;
+            color: #2563EB;
+            font-weight: normal;
+            font-size: 12px;
+            text-align: right;
+            white-space: nowrap;
+            cursor: pointer;
+            line-height: 1.3;
+            z-index: 10;
+            top: 50%;
+            transform: translateY(-50%);
+            right: 10px;
+        }
+        .wifi-warning-container.show {
+            display: block;
+        }
+        .wifi-warning-container .wifi-icon {
+            font-size: 11px;
+            margin-right: 3px;
+        }
+        .wifi-warning-container .wifi-text {
+            color: #2563EB;
+        }
+
+        /* 密码验证弹窗样式 */
+        .password-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .password-box {
+            background: #fff;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 320px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(37,99,235,0.4);
+            box-shadow: 0 2px 15px rgba(0,0,0,0.2);
+        }
+        .password-box h3{
+            color: #2563EB;
+            margin-bottom: 12px;
+        }
+        .password-box p {
+            margin-bottom: 12px;
+            color: #333;
+            line-height: 1.5;
+        }
+        .password-box .tips {
+            color: #ff0000;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+        .password-box input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            margin: 8px 0;
+            font-size: 16px;
+            text-align: center;
+            background: #fff;
+            color: #333;
+        }
+        .password-box button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            background: #fff;
+            color: #2563EB;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 4px;
+            border: 1px solid #2563EB;
+        }
+        .password-box button:hover {
+            background: rgba(37,99,235,0.1);
+        }
+        
+        /* 机箱图片容器样式 - 调整位置到总价区域内上方 */
+        .product-images-container {
+            position: absolute;
+            left: 12px;
+            top: 15px;
+            bottom: 15px;
+            display: flex;
+            align-items: stretch;
+            gap: 4px;
+            z-index: 2;
+        }
+
+        .case-image-container {
+            width: 132px;
+            height: 100%;
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .cooler-image-container {
+            width: 132px;
+            height: 100%;
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .vga-image-container {
+            width: 132px;
+            height: 100%;
+            background: #fff;
+            border: 1px solid rgba(37,99,235,0.4);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .vga-image-note {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 13px;
+            padding-bottom: 3px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            overflow: hidden;
+            color: #666;
+            background: rgba(255,255,255,0.88);
+            pointer-events: none;
+        }
+
+        .vga-image-note span {
+            font-size: 12px;
+            line-height: 12px;
+            white-space: nowrap;
+            transform: scale(0.75);
+            transform-origin: center bottom;
+        }
+
+        .image-separator {
+            font-size: 20px;
+            color: #2563EB;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(153,0,255,0.8);
+            display: flex;
+            align-items: center;
+        }
+
+        .case-image, .cooler-image, .vga-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+
+        /* ========== 手机操作模式 ========== */
+        /* 手机模式切换按钮 - 固定在左上角 */
+        .mobile-toggle-btn{
+            position: fixed;
+            top: 12px;
+            left: max(8px, calc((100vw - 790px) / 2 - 73px));
+            z-index: 9990;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #2563EB;
+            color: #fff;
+            border: 2px solid #fff;
+            font-size: 38px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.4), 0 2px 6px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        .mobile-toggle-btn:hover{
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(37,99,235,0.5), 0 3px 8px rgba(0,0,0,0.2);
+        }
+        .mobile-toggle-btn:active{
+            transform: scale(0.95);
+        }
+
+        /* 手机模式：仅显示客户名称、配件列表及价格、主机总价，加大栏目便于手指点击，缩小横向宽度 */
+        body.mobile-mode{
+            padding: 0 !important;
+        }
+        body.mobile-mode .mobile-toggle-btn{
+            background: #ff9900;
+            top: 8px;
+            left: 8px;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+        }
+        body.mobile-mode .container{
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 8px !important;
+            padding-top: 8px !important; /* 顶部空白已删除，内容顶到最上方 */
+            border-radius: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        /* 隐藏非必要元素：标题、副标题、日期时间、产品图片、非主机总价行、发票按钮 */
+        body.mobile-mode .title,
+        body.mobile-mode .subtitle,
+        body.mobile-mode .datetime-display,
+        body.mobile-mode .product-images-container,
+        body.mobile-mode .total-line:not(.total-final),
+        body.mobile-mode .invoice-btn-row{
+            display: none !important;
+        }
+        /* 备注栏：仅保留保存配置和截图按钮，隐藏备注输入、服务选项及其他按钮 */
+        body.mobile-mode .item.has-service{
+            flex-wrap: nowrap !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            margin-bottom: 0 !important;
+        }
+        body.mobile-mode .item.has-service > .item-label,
+        body.mobile-mode .item.has-service .remark-container,
+        body.mobile-mode .item.has-service .service-container{
+            display: none !important;
+        }
+        body.mobile-mode .item.has-service .all-btn-container{
+            width: 100% !important;
+            margin-top: 10px !important;
+        }
+        /* 隐藏不需要的按钮：成本合计、下载图片缓存 */
+        body.mobile-mode .item.has-service .cost-display,
+        body.mobile-mode .item.has-service .btn-download-images{
+            display: none !important;
+        }
+        /* 保存配置、清空重置和截图按钮加大便于手指点击 */
+        body.mobile-mode .all-btn-container .action-btn-row,
+        body.mobile-mode .all-btn-container .screenshot-btn-row{
+            gap: 8px !important;
+        }
+        body.mobile-mode .all-btn-container .btn-save,
+        body.mobile-mode .all-btn-container .btn-reset,
+        body.mobile-mode .all-btn-container .btn-screenshot,
+        body.mobile-mode .all-btn-container .btn-anonymous{
+            flex: 1 !important;
+            padding: 14px 8px !important;
+            font-size: 17px !important;
+            min-height: 52px !important;
+            border-width: 2px !important;
+        }
+        /* 主机总价区域紧凑显示 */
+        body.mobile-mode .total{
+            padding: 10px !important;
+            min-height: auto !important;
+            margin-top: 6px !important;
+        }
+        body.mobile-mode .total-final .kan-discount{
+            font-size: 30px !important;
+        }
+        body.mobile-mode .total-final .kan-original{
+            font-size: 20px !important;
+        }
+        body.mobile-mode .total-final .total-final-label{
+            font-size: 22px !important;
+        }
+        body.mobile-mode .total-final .kan-badge{
+            font-size: 13px !important;
+            padding: 2px 8px !important;
+        }
+        body.mobile-mode .total-final .kan-saved{
+            font-size: 12px !important;
+            padding: 1px 7px !important;
+        }
+        body.mobile-mode .power-consumption{
+            font-size: 11px !important;
+        }
+        body.mobile-mode .score-title{
+            font-size: 14px !important;
+        }
+        body.mobile-mode .score-val{
+            font-size: 19px !important;
+        }
+        body.mobile-mode .score-track{
+            height: 9px !important;
+        }
+        body.mobile-mode .rebate-info{
+            font-size: 11px !important;
+        }
+        /* 客户名称输入栏加大 */
+        body.mobile-mode .user{
+            padding: 6px !important;
+            padding-left: 0 !important; /* 取消给左上角按钮预留的 88px，标题与输入栏整体左移 */
+            margin-top: 40px !important; /* 让出缩小后的切换按钮高度，避免遮挡客户名称 */
+            margin-bottom: 14px !important; /* 增大与首行配件间距，避免被切换按钮底边遮挡 */
+            gap: 6px !important;
+        }
+        body.mobile-mode .user label{
+            font-size: 17px !important;
+            width: 95px !important;
+            margin-left: -12px !important; /* 再左移 12px，合计左移 100px */
+        }
+        body.mobile-mode .user input{
+            font-size: 18px !important;
+            padding: 10px 38px 10px 12px !important;
+            height: 45px !important;
+        }
+        body.mobile-mode .user-clear-btn{
+            width: 30px !important;
+            height: 30px !important;
+            line-height: 30px !important;
+            font-size: 20px !important;
+            display: block !important;
+            right: 10px !important;
+        }
+        /* 配件列表输入栏加大，允许窄屏自适应不强制横向滚动 */
+        body.mobile-mode .item{
+            padding: 4px !important;
+            margin-bottom: 5px !important;
+            gap: 2px !important;
+            min-width: 0 !important;
+            flex-wrap: nowrap !important;
+        }
+        body.mobile-mode .item-label{
+            width: 48px !important;
+            font-size: 13px !important;
+            line-height: 17px !important;
+            padding-right: 0 !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+        }
+        body.mobile-mode .item-label .icon-gray{
+            display: none !important;
+        }
+        body.mobile-mode .item-input{
+            min-width: 120px;
+            flex: 1;
+        }
+        body.mobile-mode input.combo{
+            font-size: 14px !important;
+            padding: 5px 30px 5px 4px !important;
+            height: 36px !important;
+        }
+        body.mobile-mode input.combo.selected{
+            font-size: 14px !important;
+        }
+        body.mobile-mode .item-price{
+            /* 价格栏收窄到 50px，把省下的宽度让给左侧配件输入栏 */
+            width: 50px !important;
+            flex-shrink: 0;
+        }
+        body.mobile-mode .item-price .yen{
+            font-size: 12px !important;
+            left: 2px !important;
+            margin-top: -7px !important;
+            line-height: 14px !important;
+        }
+        body.mobile-mode input.price{
+            font-size: 13px !important;
+            padding: 5px 2px 5px 12px !important;
+            height: 36px !important;
+        }
+        body.mobile-mode .fan-qty-btn{
+            width:32px !important;
+        }
+        body.mobile-mode .fan-qty-num{
+            min-width:48px !important;
+            width:48px !important;
+            font-size:13px !important;
+        }
+        body.mobile-mode .clear-btn{
+            width: 30px !important;
+            height: 30px !important;
+            line-height: 30px !important;
+            font-size: 20px !important;
+            display: block !important;
+            right: 8px !important;
+        }
+        /* 手机模式：点击左侧配件名可打开改名条，误触×清空后也能重新输入名称 */
+        body.mobile-mode .item:not(.has-service) > .item-label{
+            cursor: pointer;
+        }
+        /* 铅笔图标用真实元素插入（截图克隆时会被移除，避免出现在配置单图片里） */
+        .label-edit-icon{
+            font-size: 10px;
+            line-height: 1;
+            color: #2563EB;
+            margin-left: 2px;
+            opacity: .8;
+            flex-shrink: 0;
+        }
+        /* 下拉列表项加大便于手指点击，加长至可显示12个型号 */
+        body.mobile-mode .dropdown,
+        body.mobile-mode .user-dropdown{
+            max-height: 480px !important;
+            z-index: 999999 !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+        }
+        body.mobile-mode .dropdown div,
+        body.mobile-mode .user-dropdown div{
+            padding: 3px 8px !important;
+            font-size: 12px !important;
+            min-height: 30px !important;
+            display: flex !important;
+            align-items: center !important;
+        }
+        body.mobile-mode .dropdown-price{
+            font-size: 12px !important;
+        }
+        /* 手机模式：下拉列表隔行加浅色底，方便区分每一行 */
+        body.mobile-mode .dropdown > div:nth-of-type(even),
+        body.mobile-mode .user-dropdown > div:nth-of-type(even){
+            background: rgba(0,0,0,0.05) !important;
+        }
+        /* 手机模式：手指点击配件行后，该行高亮提示"已选择" */
+        body.mobile-mode .dropdown div.dropdown-row-selected{
+            background: rgba(37,99,235,0.2) !important;
+            box-shadow: inset 0 0 0 2px rgba(37,99,235,0.7) !important;
+            color: #2563EB !important;
+            font-weight: bold !important;
+        }
+        /* 输入框、按钮去除点击高亮，优化触控 */
+        body.mobile-mode input.combo,
+        body.mobile-mode input.price,
+        body.mobile-mode .clear-btn,
+        body.mobile-mode .user-clear-btn,
+        body.mobile-mode .mobile-toggle-btn,
+        body.mobile-mode .btn-save,
+        body.mobile-mode .btn-reset,
+        body.mobile-mode .btn-screenshot,
+        body.mobile-mode .btn-anonymous,
+        body.mobile-mode .item-label,
+        body.mobile-mode .user label{
+            -webkit-tap-highlight-color: transparent !important;
+            touch-action: manipulation !important;
+            -webkit-touch-callout: none !important;
+            user-select: none !important;
+        }
+        /* 按压反馈：配件项按下时轻微缩放+背景变化，提升点击确认感 */
+        body.mobile-mode .item:active{
+            transform: scale(0.985) !important;
+            background: rgba(37,99,235,0.06) !important;
+            transition: transform 0.08s ease, background 0.08s ease !important;
+        }
+        body.mobile-mode .item{
+            transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease !important;
+        }
+        /* 输入框聚焦时更醒目的高亮边框，提升操作聚焦感 */
+        body.mobile-mode input.combo:focus,
+        body.mobile-mode input.price:focus,
+        body.mobile-mode .user input:focus{
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.25), inset 0 1px 3px rgba(0,0,0,0.03) !important;
+            border-color: #2563EB !important;
+            transition: box-shadow 0.15s ease, border-color 0.15s ease !important;
+        }
+        /* 清除按钮加大触控热区（视觉不变，点击区域扩大）+ 按压反馈 */
+        body.mobile-mode .clear-btn,
+        body.mobile-mode .user-clear-btn{
+            padding: 0 !important;
+        }
+        body.mobile-mode .clear-btn::before,
+        body.mobile-mode .user-clear-btn::before{
+            content: '';
+            position: absolute;
+            top: -10px;
+            bottom: -10px;
+            left: -10px;
+            right: -10px;
+        }
+        body.mobile-mode .clear-btn:active,
+        body.mobile-mode .user-clear-btn:active{
+            color: #2563EB !important;
+            transform: translateY(-50%) scale(0.85) !important;
+            transition: transform 0.1s ease, color 0.1s ease !important;
+        }
+        /* 切换按钮按压反馈 */
+        body.mobile-mode .mobile-toggle-btn:active{
+            transform: scale(0.9) !important;
+            transition: transform 0.1s ease !important;
+        }
+        /* 保存/截图按钮按压反馈 */
+        body.mobile-mode .btn-save:active,
+        body.mobile-mode .btn-reset:active,
+        body.mobile-mode .btn-screenshot:active,
+        body.mobile-mode .btn-anonymous:active{
+            transform: scale(0.96) !important;
+            background: rgba(37,99,235,0.15) !important;
+            transition: transform 0.08s ease, background 0.08s ease !important;
+        }
+        body.mobile-mode .btn-save,
+        body.mobile-mode .btn-reset,
+        body.mobile-mode .btn-screenshot,
+        body.mobile-mode .btn-anonymous{
+            transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease !important;
+        }
+        /* 下拉列表项按压反馈+悬停高亮，提升选择确认感 */
+        body.mobile-mode .dropdown div:active,
+        body.mobile-mode .user-dropdown div:active{
+            background: rgba(37,99,235,0.18) !important;
+            transform: scale(0.99) !important;
+            transition: background 0.08s ease, transform 0.08s ease !important;
+        }
+        body.mobile-mode .dropdown div,
+        body.mobile-mode .user-dropdown div{
+            transition: background 0.12s ease, transform 0.12s ease !important;
+        }
+        /* 下拉列表平滑出现 */
+        body.mobile-mode .dropdown,
+        body.mobile-mode .user-dropdown{
+            overscroll-behavior: contain !important;
+        }
+        /* 防止页面整体下拉刷新/滚动穿透，提升滚动顺畅感 */
+        body.mobile-mode{
+            /* 注意：此处原为 overscroll-behavior-y: contain，会把 body 变成滚动容器并阻断滚动链，
+               导致手机模式下整页手指滑不动（body 自身无内容可滚，手势又传不到页面）；改为 auto 恢复正常滚动 */
+            overscroll-behavior-y: auto !important;
+            -webkit-text-size-adjust: 100% !important;
+            height: auto !important;
+        }
+        /* 适配刘海屏/全面屏安全区域 */
+        body.mobile-mode .container{
+            padding-left: max(8px, env(safe-area-inset-left)) !important;
+            padding-right: max(8px, env(safe-area-inset-right)) !important;
+            padding-top: max(8px, env(safe-area-inset-top)) !important;
+        }
+        body.mobile-mode .mobile-toggle-btn{
+            top: max(8px, env(safe-area-inset-top)) !important;
+        }
+        /* 手机模式下拉项触摸后的幽灵点击屏蔽层，防止点击穿透到下方按钮 */
+        body.mobile-mode .mobile-click-shield{
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 9999999;
+            background: transparent;
+            display: none;
+        }
+        body.mobile-mode .mobile-click-shield.active{
+            display: block;
+        }
+        /* 手机模式：帧数面板纵向排列在配置单下方，保持卡片样式 */
+        body.mobile-mode .page-layout{
+            display: block;
+            max-width: 100%;
+        }
+        body.mobile-mode .fps-panel{
+            width: auto;
+            flex: none;
+            position: static;
+            margin: 10px 0 0;
+            padding: 12px;
+            border-radius: 8px;
+        }
