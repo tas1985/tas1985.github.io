@@ -1525,9 +1525,6 @@ def update_ssd_prices():
         return 0
 
 # -------------------------- CPU 更新函数 --------------------------
-# 定义CPU目标行（插入位置的标记）
-CPU_TARGET_LINE = 'i3-12100F 3.3G 四核'
-
 def update_cpu_accurate():
     """CPU更新逻辑：保留现有型号，只更新价格，不删除"""
     try:
@@ -1546,10 +1543,14 @@ def update_cpu_accurate():
         with open(HTML_FILE, "r", encoding="utf-8") as f:
             lines = f.readlines()
         
-        # 找到CPU目标行的位置
-        idx = next((i for i, l in enumerate(lines) if CPU_TARGET_LINE in l), -1)
-        if idx == -1:
-            print(f"❌ 未找到CPU目标行：{CPU_TARGET_LINE}")
+        # 找到CPU数组区域（覆盖数组内全部型号，不依赖固定目标行）
+        start_idx = next((i for i, l in enumerate(lines) if 'cpu: [' in l), -1)
+        if start_idx == -1:
+            print("❌ 未找到CPU数组开始位置")
+            return
+        end_idx = next((i for i in range(start_idx + 1, len(lines)) if lines[i].strip() == '],'), -1)
+        if end_idx == -1:
+            print("❌ 未找到CPU数组结束位置")
             return
         
         update_count = 0
@@ -1557,42 +1558,40 @@ def update_cpu_accurate():
         no_match_count = 0
         
         # 更新现有CPU型号的价格
-        pos = idx + 1
-        while pos < len(lines):
+        for pos in range(start_idx + 1, end_idx):
             line = lines[pos]
-            if line.startswith(INDENT) and '{n:"' in line and '",p:' in line:
-                # 提取型号名称和当前价格
-                match = re.search(r'{n:"([^"]+)",p:(\d+)}', line)
-                if match:
-                    model_name = match.group(1)
-                    old_price = int(match.group(2))
-                    new_price = None
-                    
-                    # 方法1：精确匹配
-                    if model_name in cpu_dict:
-                        new_price = cpu_dict[model_name]
-                        print(f"  ✅ 精确匹配: {model_name[:30]}...")
-                    else:
-                        # 方法2：使用CPU核心型号关键字进行模糊匹配
-                        new_price = fuzzy_match_price(model_name, cpu_dict)
-                    
-                    if new_price is not None:
-                        new_price = int(cpu_price_adjust(model_name, float(new_price)))
-                        if new_price != old_price:
-                            # 更新价格
-                            new_line = re.sub(r'p:\d+', f'p:{new_price}', line)
-                            lines[pos] = new_line
-                            update_count += 1
-                            print(f"  ✓ 更新价格: {model_name[:30]}... ￥{old_price} -> ￥{new_price}")
-                        else:
-                            same_count += 1
-                            print(f"  ≡ 价格不变: {model_name[:30]}... ￥{old_price}")
-                    else:
-                        no_match_count += 1
-                        print(f"  ⚠️ 未匹配: {model_name[:30]}...")
-                pos += 1
+            if not (line.startswith(INDENT) and '{n:"' in line and '",p:' in line):
+                continue
+            # 提取型号名称和当前价格
+            match = re.search(r'{n:"([^"]+)",p:(\d+)}', line)
+            if not match:
+                continue
+            model_name = match.group(1)
+            old_price = int(match.group(2))
+            new_price = None
+            
+            # 方法1：精确匹配
+            if model_name in cpu_dict:
+                new_price = cpu_dict[model_name]
+                print(f"  ✅ 精确匹配: {model_name[:30]}...")
             else:
-                break
+                # 方法2：使用CPU核心型号关键字进行模糊匹配
+                new_price = fuzzy_match_price(model_name, cpu_dict)
+            
+            if new_price is not None:
+                new_price = int(cpu_price_adjust(model_name, float(new_price)))
+                if new_price != old_price:
+                    # 更新价格
+                    new_line = re.sub(r'p:\d+', f'p:{new_price}', line)
+                    lines[pos] = new_line
+                    update_count += 1
+                    print(f"  ✓ 更新价格: {model_name[:30]}... ￥{old_price} -> ￥{new_price}")
+                else:
+                    same_count += 1
+                    print(f"  ≡ 价格不变: {model_name[:30]}... ￥{old_price}")
+            else:
+                no_match_count += 1
+                print(f"  ⚠️ 未匹配: {model_name[:30]}...")
         
         # 写入文件
         with open(HTML_FILE, "w", encoding="utf-8") as f:
@@ -4652,8 +4651,8 @@ def extract_cpu_key(text):
         return None
     text_lower = text.lower().replace(" ", "").replace("-", "")
     
-    # Intel型号: i3/i5/i7/i9 + 4-5位数字 + 可选后缀(F/K/KF等)
-    intel_pattern = r'i([3579])(\d{4,5})([a-z0-9]*)'
+    # Intel型号: i3/i5/i7/i9 + 4-5位数字 + 可选后缀(F/K/KF等，仅字母避免吞掉后续核心数)
+    intel_pattern = r'i([3579])(\d{4,5})([a-z]*)'
     intel_match = re.search(intel_pattern, text_lower)
     if intel_match:
         result = f"i{intel_match.group(1)}{intel_match.group(2)}{intel_match.group(3)}"
