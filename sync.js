@@ -9,6 +9,10 @@
         const CFG_KEY = 'syncConfig';            // 同步设置存储键
         const SYNC_DIR = 'sync';                 // 仓库内存储目录
         const EXPIRE_MS = 24*60*60*1000;         // 同步码有效期：24小时
+        // 预计算混淆密钥字节，避免打包/解包时对每个字节反复 charCodeAt 和取模字符串长度
+        const XOR_KEY_CODES = [];
+        for (let i = 0; i < XOR_KEY.length; i++) XOR_KEY_CODES.push(XOR_KEY.charCodeAt(i));
+        const XOR_KEY_LEN = XOR_KEY_CODES.length;
 
         let pendingPayload = null;               // 已获取待导入的云端数据
 
@@ -20,10 +24,15 @@
         }
         function saveCfg(c){ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
         function getList(){
+            if (typeof window.getSavedList === 'function') return window.getSavedList();
             try {
                 const l = JSON.parse(localStorage.getItem('list'));
                 return Array.isArray(l) ? l : [];
             } catch(e){ return []; }
+        }
+        function setList(arr){
+            if (typeof window.setSavedList === 'function') return window.setSavedList(arr);
+            localStorage.setItem('list', JSON.stringify(arr));
         }
         function escHtml(s){
             return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -44,7 +53,8 @@
         // 打包：JSON → UTF8字节 → XOR混淆 → base64
         function packData(obj){
             const bytes = new TextEncoder().encode(JSON.stringify(obj));
-            for(let i=0;i<bytes.length;i++) bytes[i] = bytes[i] ^ XOR_KEY.charCodeAt(i % XOR_KEY.length);
+            const kc = XOR_KEY_CODES, kl = XOR_KEY_LEN;
+            for(let i=0;i<bytes.length;i++) bytes[i] = bytes[i] ^ kc[i % kl];
             let bin = '';
             const CH = 0x8000;
             for(let i=0;i<bytes.length;i+=CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+CH));
@@ -58,7 +68,8 @@
             catch(e){ throw new Error('数据格式错误'); }
             const bytes = new Uint8Array(bin.length);
             for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-            for(let i=0;i<bytes.length;i++) bytes[i] = bytes[i] ^ XOR_KEY.charCodeAt(i % XOR_KEY.length);
+            const kc = XOR_KEY_CODES, kl = XOR_KEY_LEN;
+            for(let i=0;i<bytes.length;i++) bytes[i] = bytes[i] ^ kc[i % kl];
             let obj;
             try { obj = JSON.parse(new TextDecoder('utf-8').decode(bytes)); }
             catch(e){ throw new Error(ver === 2 ? '云端数据内容无效' : '数据内容无效或同步码不匹配'); }
@@ -233,6 +244,8 @@
             } else {
                 status('');
                 setAutoStatus(autoBusy ? 'syncing' : 'ok');
+                if(autoBusy) return; // 正在同步中，避免重复排队
+                if(autoLastOkAt && Date.now() - autoLastOkAt < 15000) return; // 刚同步过，无需重复请求
                 // 打开弹窗时顺手同步一次（静默，失败只改状态指示）
                 autoCycle('modal').then(afterAutoCycle).catch(()=>{});
             }
@@ -261,9 +274,9 @@
                 const branch = branchInput || info.default_branch || 'master';
                 const prevAuto = (typeof cfg().auto === 'boolean') ? cfg().auto : true;
                 saveCfg({repo: repo, token: token, branch: branch, auto: prevAuto});
-                status('验证通过！默认分支：' + info.default_branch + '，设置已保存（仅存于本设备）');
-                showToast('同步设置已保存并验证通过，正在自动同步…', 'success');
-                setTimeout(() => { backMain(); start(); }, 1200);
+                showToast('同步设置已保存并验证通过，正在自动同步…（分支：' + info.default_branch + '）', 'success');
+                backMain();
+                start();
             } catch(e){
                 status('验证失败：' + e.message + '（未保存，请检查后重试）', true);
             } finally {
@@ -307,7 +320,7 @@
                 items: list.map(i => Object.assign({}, i, {_st: st}))
             };
             const code = genCode();
-            const b64 = utf8ToB64(SYNC_PREFIX + packData(payload));
+            const b64 = btoa(SYNC_PREFIX + packData(payload)); // 前缀与base64均为ASCII，省去一次UTF-8编码
             const msg = 'sync upload ' + code;   // 纯 ASCII，避免编码干扰
             try {
                 if(btn){ btn.disabled = true; btn.textContent = '上传中...'; }
@@ -394,7 +407,7 @@
             const payload = pendingPayload;
             if(mode === 'overwrite'){
                 if(!confirm('完全覆盖将清空本设备全部已保存配置，并用云端 ' + payload.count + ' 条替换，确定吗？')) return;
-                localStorage.setItem('list', JSON.stringify(payload.items.map(stripSt)));
+                setList(payload.items.map(stripSt));
                 pendingPayload = null;
                 try { initUserDropdown(); } catch(e){}
                 close();
@@ -417,7 +430,7 @@
                         } else skipped++;
                     }
                 });
-                localStorage.setItem('list', JSON.stringify(local));
+                setList(local);
                 pendingPayload = null;
                 try { initUserDropdown(); } catch(e){}
                 close();
@@ -433,7 +446,7 @@
         const AUTO_PREFIX = 'PCAUTOSYNC2.';                 // 自动同步文件前缀
         const AUTO_PATHS = ['sync/auto/auto-data.json', 'PCAUTO_AUTO.json']; // 优先子目录，失败回退根目录
         const AUTO_POLL_MS = 60000;                         // 后台轮询间隔：1 分钟
-        const AUTO_DEBOUNCE_MS = 2500;                      // 保存后防抖上传
+        const AUTO_DEBOUNCE_MS = 800;                       // 保存后防抖上传
 
         let autoBusy = false;                               // 同步循环互斥
         let autoQueued = false;                             // 忙时排队再跑一次
@@ -622,6 +635,57 @@
                     saveCfg(c);
                 }
 
+                // 本地保存触发的同步：优先用上次已知的云端 sha 与内容直接单次 PUT 上传；
+                // 若云端已被其他设备更新（sha 冲突）或请求失败，则回退到完整拉取合并流程，保证不丢数据
+                if(trigger === 'local-change' && autoCloudCache && autoCloudCache.sha && autoCloudCache.obj &&
+                   autoCloudCache.key === autoCacheKey(c, branch, autoCloudCache.path)){
+                    const cachedRemote = { path: autoCloudCache.path, sha: autoCloudCache.sha, obj: autoCloudCache.obj };
+                    const flocal = normList(getList());
+                    const fcloud = normList(cachedRemote.obj.items);
+                    const fcloudSig = sigOf(fcloud);
+                    const flocalSig = sigOf(flocal);
+                    const fmerged = dropExpired(mergeLists(flocal, fcloud));
+                    const fmergedItems = fmerged.kept;
+                    const fmergedSig = sigOf(fmergedItems);
+                    if(fmergedSig !== fcloudSig){
+                        const fpayload = { v: 2, updatedAt: Date.now(), items: fmergedItems };
+                        const fb64 = btoa(AUTO_PREFIX + packData(fpayload));
+                        const fmsg = 'auto sync ' + new Date().toISOString().slice(0,19).replace('T',' ');
+                        let fwritten = null;
+                        try {
+                            fwritten = await giteeWrite(c, cachedRemote.path, fb64, fmsg, branch, cachedRemote.sha);
+                        } catch(e){
+                            fwritten = null; // 冲突或失败，回退完整流程
+                        }
+                        if(fwritten && fwritten.sha){
+                            const localMap = new Map(flocal.map(i => [i._id, i]));
+                            const cloudMap = new Map(fcloud.map(i => [i._id, i]));
+                            let fpulled = 0, fpushed = 0;
+                            fmergedItems.forEach(i => {
+                                const lo = localMap.get(i._id), cl = cloudMap.get(i._id);
+                                if(cl && (!lo || (cl._ut||0) > (lo._ut||0))) fpulled++;
+                                if(lo && (!cl || (lo._ut||0) > (cl._ut||0))) fpushed++;
+                            });
+                            if(fmergedSig !== flocalSig){
+                                setList(fmergedItems);
+                                refreshSavedConfigViews();
+                            }
+                            autoCloudCache = {
+                                key: autoCacheKey(c, branch, cachedRemote.path),
+                                path: cachedRemote.path,
+                                sha: fwritten.sha,
+                                obj: fpayload
+                            };
+                            autoLastOkAt = Date.now();
+                            setAutoStatus('ok');
+                            if(fmerged.removed > 0 && document.visibilityState !== 'hidden'){
+                                try { showToast('已自动清理 ' + fmerged.removed + ' 条 24 个月前的配置单', 'success'); } catch(e){}
+                            }
+                            return { pulled: fpulled, pushed: fpushed, total: fmergedItems.length, expired: fmerged.removed };
+                        }
+                    }
+                }
+
                 const remote = await cloudRead(c, branch);
 
                 // 网络等待期间可能刚保存新配置，合并前再取最新本地快照
@@ -649,13 +713,13 @@
 
                 // 云端有新内容 → 更新本地存储、客户下拉和已打开的配置表（不影响当前编辑表单）
                 if(mergedSig !== localSig){
-                    localStorage.setItem('list', JSON.stringify(merged));
+                    setList(merged);
                     refreshSavedConfigViews();
                 }
                 // 本地有新内容 → 上传合并后的完整数据
                 if(mergedSig !== cloudSig){
                     const payload = { v: 2, updatedAt: Date.now(), items: merged };
-                    const b64 = utf8ToB64(AUTO_PREFIX + packData(payload));
+                    const b64 = btoa(AUTO_PREFIX + packData(payload));
                     const written = await cloudWrite(c, remote ? remote.path : AUTO_PATHS[0], b64, branch, remote ? remote.sha : null);
                     if(written && written.sha){
                         autoCloudCache = {

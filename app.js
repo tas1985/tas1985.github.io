@@ -3554,6 +3554,33 @@
         else window.addEventListener('load', prefetch, { once: true });
     })();
 
+    // 已保存配置列表内存缓存：避免每次保存/加载/刷新下拉都重复 JSON.parse 整套配置列表
+    let _savedListRaw = null;
+    let _savedListCache = null;
+    function getSavedList() {
+        let raw = null;
+        try { raw = localStorage.getItem("list"); } catch(e) { raw = null; }
+        if (_savedListCache && raw === _savedListRaw) return _savedListCache;
+        let arr = [];
+        if (raw) {
+            try {
+                const p = JSON.parse(raw);
+                if (Array.isArray(p)) arr = p;
+            } catch(e) { arr = []; }
+        }
+        _savedListCache = arr;
+        _savedListRaw = raw;
+        return arr;
+    }
+    function setSavedList(list) {
+        const raw = JSON.stringify(list);
+        localStorage.setItem("list", raw);
+        _savedListCache = list;
+        _savedListRaw = raw;
+    }
+    window.getSavedList = getSavedList;
+    window.setSavedList = setSavedList;
+
     function save(){
         try {
             let u=document.getElementById("user").value.trim();
@@ -3562,20 +3589,8 @@
                 return;
             }
             
-            let list=[];
-            try {
-                const storedList = localStorage.getItem("list");
-                if (storedList) {
-                    list = JSON.parse(storedList);
-                    // 验证 list 是否为数组
-                    if (!Array.isArray(list)) {
-                        list = [];
-                    }
-                }
-            } catch(e) {
-                console.error("读取 localStorage 失败:",e);
-                list = [];
-            }
+            // 优先复用内存缓存，避免每次保存都重新解析整份配置列表
+            const list = getSavedList().slice();
             
             let o={name:u,time:new Date().toLocaleString()};
             ["cpu","ram","board","cooler","vga","ssd","hdd","case","fan","power","other"].forEach(k=>{
@@ -3595,7 +3610,7 @@
             
             
             try {
-                localStorage.setItem("list",JSON.stringify(list));
+                setSavedList(list);
             } catch(e) {
                 console.error("保存到 localStorage 失败:",e);
                 if(e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
@@ -3608,7 +3623,7 @@
                         showToast("存储空间不足，正在清理缓存...", "warning");
                         if (clearImageCache()) {
                             try {
-                                localStorage.setItem("list",JSON.stringify(list));
+                                setSavedList(list);
                                 showToast("缓存已清理，保存成功！", "success");
                                 initUserDropdown();
                                 try { if(window.SyncModule && SyncModule.notifyLocalChanged) SyncModule.notifyLocalChanged(); } catch(e){}
@@ -3665,20 +3680,50 @@
         }
     }
 
+    // 保存列表弹窗分页渲染：配置很多时先只渲染第一页，避免一次创建大量 DOM 卡顿
+    const LOAD_MODAL_PAGE_SIZE = 100;
+    let loadModalRenderedCount = 0;
+    function renderLoadModalPage(reset){
+        const mlist = document.getElementById("mlist");
+        if(!mlist) return;
+        const list = getSavedList();
+        if(reset){ mlist.innerHTML = ""; loadModalRenderedCount = 0; }
+        if(list.length === 0){
+            mlist.innerHTML = "<div style='padding:10px;text-align:center;color:#333'>暂无保存</div>";
+            return;
+        }
+        const start = loadModalRenderedCount;
+        const end = Math.min(list.length, start + LOAD_MODAL_PAGE_SIZE);
+        const oldMore = document.getElementById("loadMoreBtn");
+        if(oldMore) oldMore.remove();
+        if(end > start){
+            let h = "";
+            for(let j = start; j < end; j++){
+                const i = list[j];
+                h += `<div class='modal-item'><div>${i.name}</div><div style='font-size:12px;color:#2563EB'>${i.time}</div><button onclick="load(${j})">加载</button></div>`;
+            }
+            mlist.insertAdjacentHTML("beforeend", h);
+            loadModalRenderedCount = end;
+        }
+        if(end < list.length){
+            const more = document.createElement("button");
+            more.id = "loadMoreBtn";
+            more.type = "button";
+            more.textContent = "加载更多（剩余 " + (list.length - end) + " 条）";
+            more.style.cssText = "margin:10px auto;display:block;";
+            more.onclick = function(){ renderLoadModalPage(false); };
+            mlist.appendChild(more);
+        }
+    }
     function showLoad(){
-        let list=JSON.parse(localStorage.getItem("list"))||[];
-        let h="";
-        if(list.length===0)h="<div style='padding:10px;text-align:center;color:#333'>暂无保存</div>";
-        else list.forEach((i,j)=>{
-            h+=`<div class='modal-item'><div>${i.name}</div><div style='font-size:12px;color:#2563EB'>${i.time}</div><button onclick="load(${j})">加载</button></div>`;
-        });
-        document.getElementById("mlist").innerHTML=h;
+        renderLoadModalPage(true);
         document.getElementById("loadModal").style.display="flex";
     }
 
     function load(idx){
-        let list=JSON.parse(localStorage.getItem("list"))||[];
-        let d=list[idx];
+        const list = getSavedList();
+        let d = list[idx];
+        if(!d) return;
         document.getElementById("user").value=d.name;
         ["cpu","ram","board","cooler","vga","ssd","hdd","case","fan","power","other"].forEach(k=>{
             document.getElementById(k).value=d[k]||"";
@@ -4347,7 +4392,7 @@
     // 刷新客户名称缓存（不再一次性构建全部 DOM）
     // 按每个客户名称的最新更新时间(_ut)倒序排列，最近更新的排在最前面
     function initUserDropdown() {
-        const list = JSON.parse(localStorage.getItem("list")) || [];
+        const list = getSavedList();
         // 为每个客户名称记录最新的更新时间 _ut
         const nameLatestTime = {};
         list.forEach(item => {
@@ -4455,9 +4500,12 @@
 
     // 根据客户名称加载对应的配置单
     function loadConfigByName(name) {
-        const list = JSON.parse(localStorage.getItem("list")) || [];
-        // 查找最新的同名配置（也可以改为查找第一个）
-        const config = list.find(item => item.name === name);
+        const list = getSavedList();
+        // 从后往前找最新的同名配置（配置按保存顺序追加）
+        let config = null;
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i].name === name) { config = list[i]; break; }
+        }
         
         if(config) {
             document.getElementById("user").value = config.name;
